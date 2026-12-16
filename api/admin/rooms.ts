@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { createSupabaseAdmin } from '../../server/env'
-import { applyCors, readJsonBody, requireAdminUser, sendJson } from '../../server/http'
+import { createSupabaseAdmin } from '../../server/env.js'
+import { applyCors, readJsonBody, requireAdminUser, sendJson } from '../../server/http.js'
 
 interface RoomPatchBody {
   roomId?: string

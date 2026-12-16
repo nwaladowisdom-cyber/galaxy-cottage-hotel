@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { evaluatePaystackTransaction, type PaystackVerifyData } from './paystack'
+import { evaluatePaystackTransaction, type PaystackVerifyData } from './paystack.js'
 
 export interface BookingSummaryDto {
   id: string

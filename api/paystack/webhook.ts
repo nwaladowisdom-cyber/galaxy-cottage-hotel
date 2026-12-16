@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { settleVerifiedPaystackPayment } from '../../server/bookingService'
-import { createSupabaseAdmin, getServerConfig } from '../../server/env'
-import { readRawBody, sendJson } from '../../server/http'
+import { settleVerifiedPaystackPayment } from '../../server/bookingService.js'
+import { createSupabaseAdmin, getServerConfig } from '../../server/env.js'
+import { readRawBody, sendJson } from '../../server/http.js'
 import {
   verifyPaystackSignature,
   verifyPaystackTransaction,
   type PaystackVerifyData,
-} from '../../server/paystack'
+} from '../../server/paystack.js'
 
 export const config = {
   api: {

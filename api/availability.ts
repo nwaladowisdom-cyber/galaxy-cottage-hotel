@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { calculateNightsUtc, isValidIsoDate } from '../server/bookingService'
-import { createSupabaseAdmin, isSupabaseConfigured } from '../server/env'
-import { applyCors, getQueryParams, sendJson } from '../server/http'
+import { calculateNightsUtc, isValidIsoDate } from '../server/bookingService.js'
+import { createSupabaseAdmin, isSupabaseConfigured } from '../server/env.js'
+import { applyCors, getQueryParams, sendJson } from '../server/http.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return

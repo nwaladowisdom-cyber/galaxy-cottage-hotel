@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { mapBookingRowToSummary, settleVerifiedPaystackPayment } from '../../server/bookingService'
-import { createSupabaseAdmin, getServerConfig } from '../../server/env'
-import { applyCors, getQueryParams, readJsonBody, requireAdminUser, sendJson } from '../../server/http'
-import { verifyPaystackTransaction } from '../../server/paystack'
+import { mapBookingRowToSummary, settleVerifiedPaystackPayment } from '../../server/bookingService.js'
+import { createSupabaseAdmin, getServerConfig } from '../../server/env.js'
+import { applyCors, getQueryParams, readJsonBody, requireAdminUser, sendJson } from '../../server/http.js'
+import { verifyPaystackTransaction } from '../../server/paystack.js'
 
 interface AdminPatchBody {
   bookingId?: string

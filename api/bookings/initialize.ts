@@ -6,10 +6,10 @@ import {
   isValidEmail,
   isValidIsoDate,
   mapBookingRowToSummary,
-} from '../../server/bookingService'
-import { createSupabaseAdmin, getServerConfig } from '../../server/env'
-import { applyCors, readJsonBody, sendJson } from '../../server/http'
-import { initializePaystackTransaction } from '../../server/paystack'
+} from '../../server/bookingService.js'
+import { createSupabaseAdmin, getServerConfig } from '../../server/env.js'
+import { applyCors, readJsonBody, sendJson } from '../../server/http.js'
+import { initializePaystackTransaction } from '../../server/paystack.js'
 
 interface InitializeBookingBody {
   roomId?: string

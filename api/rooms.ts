@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { createSupabaseAdmin, isSupabaseConfigured } from '../server/env'
-import { applyCors, sendJson } from '../server/http'
+import { createSupabaseAdmin, isSupabaseConfigured } from '../server/env.js'
+import { applyCors, sendJson } from '../server/http.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return
