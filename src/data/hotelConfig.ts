@@ -29,6 +29,6 @@ export const HOTEL_CONFIG: HotelConfig = {
   checkInTime: '14:00',
   checkOutTime: '12:00',
   bookingPolicy:
-    'All reservations are subject to hotel confirmation. Availability and payment arrangements are discussed directly with our reception desk through WhatsApp.',
+    'Reservations are confirmed immediately upon successful online payment verification via Paystack. Select your dates and room first to check live availability before payment.',
   copyrightText: 'Galaxy Cottage Suites and Hotel. All rights reserved.',
 }

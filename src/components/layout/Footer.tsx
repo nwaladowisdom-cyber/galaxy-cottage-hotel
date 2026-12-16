@@ -123,7 +123,7 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm text-white/80">
               <li>
                 <Link to="/booking" className="hover:text-[#E6C767] transition-colors font-semibold">
-                  BOOK NOW ON WHATSAPP
+                  BOOK NOW
                 </Link>
               </li>
               <li>
@@ -143,7 +143,7 @@ export function Footer() {
                 Check-in: {config.checkInTime} &bull; Check-out: {config.checkOutTime}
               </li>
               <li className="text-[#E6C767] text-xs font-medium">
-                Reservations Subject to Hotel Confirmation
+                Secure Online Payment via Paystack
               </li>
             </ul>
           </div>
@@ -183,9 +183,12 @@ export function Footer() {
           <p>
             &copy; {year} {config.copyrightText}
           </p>
-          <p className="text-[#E6C767]/80">
-            {config.address}
-          </p>
+          <div className="flex items-center gap-4">
+            <span className="text-[#E6C767]/80">{config.address}</span>
+            <Link to="/admin/login" className="text-white/50 hover:text-[#E6C767] transition-colors">
+              Admin Portal
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

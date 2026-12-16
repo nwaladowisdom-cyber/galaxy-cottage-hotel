@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, Navigate } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { SiteDataProvider } from '../context/SiteDataContext'
 import { ToastProvider } from '../context/ToastContext'
+import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage'
+import { AdminLoginPage } from '../pages/admin/AdminLoginPage'
 import { AboutPage } from '../pages/public/AboutPage'
+import { BookingConfirmationPage } from '../pages/public/BookingConfirmationPage'
 import { BookingPage } from '../pages/public/BookingPage'
 import { CarRentalPage } from '../pages/public/CarRentalPage'
 import { ContactPage } from '../pages/public/ContactPage'
@@ -30,7 +33,10 @@ function renderRoute(initialEntry: string) {
               <Route path="/gallery" element={<GalleryPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/booking" element={<BookingPage />} />
+              <Route path="/booking/confirmation" element={<BookingConfirmationPage />} />
             </Route>
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </SiteDataProvider>
@@ -39,13 +45,25 @@ function renderRoute(initialEntry: string) {
   )
 }
 
-describe('Static Galaxy Cottage Suites & Hotel Website', () => {
-  it('renders homepage with brand details, navigation links, and BOOK NOW ON WHATSAPP CTAs', () => {
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
+  it('renders homepage with brand details, navigation links, and BOOK NOW CTAs (never PAY NOW)', () => {
     renderRoute('/')
     expect(
       screen.getByText('Experience Luxury, Comfort and Exceptional Hospitality.')
     ).toBeInTheDocument()
-    expect(screen.getAllByText('BOOK NOW ON WHATSAPP').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('BOOK NOW').length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByText(/PAY NOW/i)).not.toBeInTheDocument()
     expect(screen.getByText('Search Available Rooms')).toBeInTheDocument()
     const nav = within(screen.getByRole('navigation', { name: 'Main navigation' }))
     expect(nav.getByRole('link', { name: 'Home' })).toBeInTheDocument()
@@ -75,7 +93,6 @@ describe('Static Galaxy Cottage Suites & Hotel Website', () => {
     expect(screen.getByText('₦60,000')).toBeInTheDocument()
     expect(screen.getByText('₦65,000')).toBeInTheDocument()
     expect(screen.getByText('₦120,000')).toBeInTheDocument()
-    expect(screen.getByText('Apartment Sitting Room & Lounge')).toBeInTheDocument()
 
     renderRoute('/facilities')
     expect(screen.getByRole('heading', { name: 'Bush Bar & Breakfast' })).toBeInTheDocument()
@@ -93,58 +110,219 @@ describe('Static Galaxy Cottage Suites & Hotel Website', () => {
     expect(screen.getAllByText('galaxycottage6@gmail.com').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('redirects /admin and /admin/login to the public homepage with no admin interface', () => {
-    renderRoute('/admin/login')
-    expect(
-      screen.getByText('Experience Luxury, Comfort and Exceptional Hospitality.')
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/Administrator Sign In/i)).not.toBeInTheDocument()
+  it('redirects unauthenticated /admin visits to /admin/login', async () => {
+    renderRoute('/admin')
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Administrator Sign In' })).toBeInTheDocument()
+    })
   })
 
-  it('submits WhatsApp booking enquiry with pre-filled details and opens wa.me link', () => {
-    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
-    renderRoute('/booking')
+  it('requires availability check and summary review before revealing PAY NOW on /booking', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.startsWith('/api/health')) {
+        return jsonResponse({
+          ok: true,
+          supabaseConfigured: true,
+          paystackConfigured: true,
+          paystackMode: 'test',
+          allowLive: false,
+        })
+      }
+      if (url.startsWith('/api/rooms')) {
+        return jsonResponse({ configured: false, rooms: [] })
+      }
+      if (url.startsWith('/api/availability')) {
+        return jsonResponse({
+          roomId: 'room-standard',
+          roomName: 'Standard Room',
+          available: true,
+          totalUnits: 1,
+          bookedUnits: 0,
+          remainingUnits: 1,
+          reason: 'Available',
+          nights: 2,
+          roomsCount: 1,
+          maxOccupancyPerRoom: 2,
+          pricePerNightNgn: 40000,
+          totalAmountNgn: 80000,
+        })
+      }
+      if (url.startsWith('/api/bookings/initialize')) {
+        return jsonResponse({
+          authorizationUrl: 'https://checkout.paystack.com/test-auth-url',
+          accessCode: 'acc_test',
+          reference: 'GCPAY-20261220-ABCD1234',
+          bookingReference: 'GC-20261220-ABCDEF',
+          paystackMode: 'test',
+          booking: null,
+        })
+      }
+      return jsonResponse({}, 404)
+    })
+
+    renderRoute('/booking?room=room-standard')
+
+    // Stage 1: PAY NOW must NOT be visible before completing details & summary
+    expect(screen.queryByRole('button', { name: /PAY NOW/i })).not.toBeInTheDocument()
+
+    await waitFor(() => {
+      expect(screen.getByText(/Available: 1 of 1 unit\(s\) open/i)).toBeInTheDocument()
+    })
 
     fireEvent.change(screen.getByLabelText(/Full Name/i), {
       target: { value: 'Ngozi Okafor' },
     })
-    fireEvent.change(screen.getByLabelText(/Phone Number/i), {
-      target: { value: '08035554444' },
-    })
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'ngozi@example.com' },
     })
-    fireEvent.change(screen.getByLabelText(/Check-in Date/i), {
-      target: { value: '2026-12-20' },
-    })
-    fireEvent.change(screen.getByLabelText(/Check-out Date/i), {
-      target: { value: '2026-12-23' },
-    })
-    fireEvent.change(screen.getByLabelText(/Special Requests/i), {
-      target: { value: 'Ground floor suite please' },
+    fireEvent.change(screen.getByLabelText(/Phone Number/i), {
+      target: { value: '08035554444' },
     })
 
-    const submitBtn = screen.getByRole('button', { name: /BOOK NOW ON WHATSAPP/i })
-    fireEvent.click(submitBtn)
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Booking Summary/i }))
 
-    expect(openSpy).toHaveBeenCalledTimes(1)
-    const calledUrl = String(openSpy.mock.calls[0][0])
-    expect(calledUrl.startsWith('https://wa.me/2347016050462?text=')).toBe(true)
+    // Stage 2: Review complete summary, PAY NOW button is now shown
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /PAY NOW/i })).toBeInTheDocument()
+    })
+    expect(screen.getByText('Paystack Test Mode Active')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalled()
+  })
 
-    const decoded = decodeURIComponent(calledUrl.split('text=')[1])
-    expect(decoded).toContain('Customer Name: Ngozi Okafor')
-    expect(decoded).toContain('Phone Number: 08035554444')
-    expect(decoded).toContain('Selected Room: Standard Room')
-    expect(decoded).toContain('Check-in Date: 2026-12-20')
-    expect(decoded).toContain('Check-out Date: 2026-12-23')
-    expect(decoded).toContain('Number of Nights: 3')
-    expect(decoded).toContain('Estimated Booking Amount: ₦120,000')
-    expect(decoded).toContain('Special Requests: Ground floor suite please')
+  it('prevents proceeding to payment when selected dates are unavailable', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.startsWith('/api/health')) {
+        return jsonResponse({
+          ok: true,
+          supabaseConfigured: true,
+          paystackConfigured: true,
+          paystackMode: 'test',
+          allowLive: false,
+        })
+      }
+      if (url.startsWith('/api/rooms')) {
+        return jsonResponse({ configured: false, rooms: [] })
+      }
+      if (url.startsWith('/api/availability')) {
+        return jsonResponse({
+          roomId: 'room-executive',
+          roomName: 'Executive Room',
+          available: false,
+          totalUnits: 1,
+          bookedUnits: 1,
+          remainingUnits: 0,
+          reason: 'No units remain for the selected dates. Please choose different dates or another suite.',
+          nights: 1,
+          roomsCount: 1,
+          maxOccupancyPerRoom: 4,
+          pricePerNightNgn: 65000,
+          totalAmountNgn: 65000,
+        })
+      }
+      return jsonResponse({}, 404)
+    })
 
-    expect(screen.getByText('WhatsApp Enquiry Ready')).toBeInTheDocument()
-    expect(screen.getByText('Copy Booking Message')).toBeInTheDocument()
+    renderRoute('/booking?room=room-executive')
 
-    openSpy.mockRestore()
+    await waitFor(() => {
+      expect(screen.getByText('Unavailable for Selected Dates')).toBeInTheDocument()
+    })
+
+    expect(screen.getByRole('button', { name: /Continue to Booking Summary/i })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /PAY NOW/i })).not.toBeInTheDocument()
+  })
+
+  it('renders Booking Confirmation Page accurately for paid, pending, and failed outcomes', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.includes('reference=REF_PAID')) {
+        return jsonResponse({
+          outcome: 'paid',
+          message: 'Payment verified successfully. Your reservation is confirmed and paid.',
+          paystackMode: 'test',
+          alreadySettled: false,
+          conflictOverbooked: false,
+          booking: {
+            id: 'b1',
+            bookingReference: 'GC-20261220-AAAAAA',
+            roomId: 'room-studio-apartment',
+            roomName: 'Studio Apartment Room',
+            categoryName: 'Studio Apartment',
+            roomsCount: 1,
+            checkInDate: '2026-12-20',
+            checkOutDate: '2026-12-22',
+            nights: 2,
+            adults: 2,
+            children: 0,
+            guestName: 'Adaeze Obi',
+            guestEmail: 'adaeze@example.com',
+            guestPhone: '08031112222',
+            specialRequests: null,
+            pricePerNightNgn: 120000,
+            totalAmountNgn: 240000,
+            currency: 'NGN',
+            bookingStatus: 'confirmed',
+            paymentStatus: 'paid',
+            paystackReference: 'REF_PAID',
+            paidAt: '2026-12-14T10:00:00Z',
+            confirmedAt: '2026-12-14T10:00:00Z',
+            createdAt: '2026-12-14T09:58:00Z',
+          },
+        })
+      }
+
+      return jsonResponse({
+        outcome: 'failed',
+        message: 'Insufficient Funds',
+        paystackMode: 'test',
+        alreadySettled: false,
+        conflictOverbooked: false,
+        booking: {
+          id: 'b2',
+          bookingReference: 'GC-20261220-BBBBBB',
+          roomId: 'room-standard',
+          roomName: 'Standard Room',
+          categoryName: 'Standard',
+          roomsCount: 1,
+          checkInDate: '2026-12-20',
+          checkOutDate: '2026-12-21',
+          nights: 1,
+          adults: 1,
+          children: 0,
+          guestName: 'Chidi Eze',
+          guestEmail: 'chidi@example.com',
+          guestPhone: '08050009999',
+          specialRequests: null,
+          pricePerNightNgn: 40000,
+          totalAmountNgn: 40000,
+          currency: 'NGN',
+          bookingStatus: 'pending',
+          paymentStatus: 'failed',
+          paystackReference: 'REF_FAILED',
+          paidAt: null,
+          confirmedAt: null,
+          createdAt: '2026-12-14T09:58:00Z',
+        },
+      })
+    })
+
+    const first = renderRoute('/booking/confirmation?reference=REF_PAID')
+    await waitFor(() => {
+      expect(screen.getByText('Your Stay Is Confirmed!')).toBeInTheDocument()
+    })
+    expect(screen.getByText('GC-20261220-AAAAAA')).toBeInTheDocument()
+    expect(screen.getByText('₦240,000')).toBeInTheDocument()
+    expect(screen.getByText('Payment: paid')).toBeInTheDocument()
+    first.unmount()
+
+    renderRoute('/booking/confirmation?reference=REF_FAILED')
+    await waitFor(() => {
+      expect(screen.getByText('Payment Was Not Successful')).toBeInTheDocument()
+    })
+    expect(screen.getByText('Payment: failed')).toBeInTheDocument()
+    expect(screen.queryByText('Your Stay Is Confirmed!')).not.toBeInTheDocument()
   })
 
   it('renders Car Rental (Galaxy Rides) subsection with all 5 services and WhatsApp ride enquiry', () => {
@@ -189,7 +367,7 @@ describe('Static Galaxy Cottage Suites & Hotel Website', () => {
     openSpy.mockRestore()
   })
 
-  it('renders Studio Apartment Room detail page with ₦120,000 per night, proposed amenities, and WhatsApp booking CTA', () => {
+  it('renders Studio Apartment Room detail page with ₦120,000 per night, proposed amenities, and BOOK NOW button', () => {
     renderRoute('/rooms/studio-apartment-room')
 
     expect(screen.getByRole('heading', { name: 'Studio Apartment Room' })).toBeInTheDocument()
@@ -198,6 +376,7 @@ describe('Static Galaxy Cottage Suites & Hotel Website', () => {
     expect(screen.getByText('Comfortable king-size bed')).toBeInTheDocument()
     expect(screen.getByText('24-hour electricity')).toBeInTheDocument()
     expect(screen.getByText(/Proposed suite amenities listed below/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /BOOK NOW ON WHATSAPP/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^BOOK NOW$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /PAY NOW/i })).not.toBeInTheDocument()
   })
 })

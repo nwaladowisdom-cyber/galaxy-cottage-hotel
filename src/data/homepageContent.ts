@@ -3,18 +3,18 @@ export const HOMEPAGE_CONTENT = {
     heading: 'Experience Luxury, Comfort and Exceptional Hospitality.',
     subheading:
       'Welcome to Galaxy Cottage Suites and Hotel — your serene sanctuary of refined suites, fine dining, poolside leisure, and vibrant entertainment in Ihiala, Anambra State.',
-    primaryCtaText: 'BOOK NOW ON WHATSAPP',
+    primaryCtaText: 'BOOK NOW',
     secondaryCtaText: 'Explore Our Hotel',
     exteriorImage: '/images/hotel/hotel-exterior-main.jpeg',
     backdropImage: '/images/hotel/hotel-interior-1.jpeg',
   },
   promoBanner: {
     enabled: true,
-    badge: 'WhatsApp Reservations',
-    heading: 'Reserve Your Stay & Confirm Availability Directly on WhatsApp',
+    badge: 'Instant Online Reservations',
+    heading: 'Book Your Suite Online & Check Real-Time Availability',
     description:
-      'Select your room, check-in dates, and number of guests, then connect with our reception desk on WhatsApp for instant confirmation and payment details.',
-    ctaText: 'BOOK NOW ON WHATSAPP',
+      'Choose your preferred suite, select check-in and check-out dates, review your total stay summary, and confirm securely online with Paystack.',
+    ctaText: 'BOOK NOW',
     ctaLink: '/booking',
     imageUrl: '/images/hotel/bar.jpeg',
   },
@@ -96,8 +96,8 @@ export const HOMEPAGE_CONTENT = {
   cta: {
     heading: 'Your Comfort, Relaxation and Entertainment — All in One Destination.',
     description:
-      'Plan your stay in minutes and confirm availability directly with our reception desk on WhatsApp.',
-    ctaText: 'BOOK NOW ON WHATSAPP',
+      'Plan your stay in minutes, check live room availability, and confirm your booking securely online.',
+    ctaText: 'BOOK NOW',
     imageUrl: '/images/hotel/swimming-pool.jpeg',
   },
   aboutPage: {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Menu, X, Phone, MessageCircle } from 'lucide-react'
+import { Menu, X, Phone, Calendar } from 'lucide-react'
 import { useSiteData } from '../../context/SiteDataContext'
 
 const NAV_ITEMS = [
@@ -95,8 +95,8 @@ export function Navbar() {
               to="/booking"
               className="inline-flex items-center gap-2 rounded-full bg-[#C9A227] hover:bg-[#b5901f] text-[#072818] font-bold text-xs tracking-wide px-4 py-2.5 shadow-sm transition-all hover:shadow-md whitespace-nowrap"
             >
-              <MessageCircle className="w-4 h-4" />
-              <span>BOOK NOW ON WHATSAPP</span>
+              <Calendar className="w-4 h-4" />
+              <span>BOOK NOW</span>
             </Link>
           </div>
 
@@ -138,8 +138,8 @@ export function Navbar() {
                 to="/booking"
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#C9A227] text-[#072818] font-bold py-3 text-xs tracking-wide"
               >
-                <MessageCircle className="w-4 h-4" />
-                BOOK NOW ON WHATSAPP
+                <Calendar className="w-4 h-4" />
+                BOOK NOW
               </Link>
               <a
                 href={`tel:${config.phonePrimary}`}

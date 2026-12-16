@@ -4,7 +4,10 @@ import { PublicLayout } from './components/layout/PublicLayout'
 import { SiteDataProvider } from './context/SiteDataContext'
 import { ToastProvider } from './context/ToastContext'
 import { AboutPage } from './pages/public/AboutPage'
+import { BookingConfirmationPage } from './pages/public/BookingConfirmationPage'
 import { BookingPage } from './pages/public/BookingPage'
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { AdminLoginPage } from './pages/admin/AdminLoginPage'
 import { CarRentalPage } from './pages/public/CarRentalPage'
 import { ContactPage } from './pages/public/ContactPage'
 import { FacilitiesPage } from './pages/public/FacilitiesPage'
@@ -38,9 +41,14 @@ export function App() {
               <Route path="/gallery" element={<GalleryPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/booking" element={<BookingPage />} />
+              <Route path="/booking/confirmation" element={<BookingConfirmationPage />} />
             </Route>
 
-            {/* Redirect any unknown routes (including removed /admin paths) to public homepage */}
+            {/* Private Administrator Routes */}
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
+
+            {/* Redirect unknown public routes to homepage */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </SiteDataProvider>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BedDouble, Filter, MessageCircle, Phone, Search, Users } from 'lucide-react'
+import { BedDouble, Calendar, Filter, MessageCircle, Phone, Search, Users } from 'lucide-react'
 import { useSiteData } from '../../context/SiteDataContext'
 import { APARTMENT_SHOWCASE, ROOM_CATEGORIES, ROOMS } from '../../data/roomsData'
 import { buildWhatsAppUrl, formatCurrency } from '../../lib/formatters'
@@ -38,15 +38,15 @@ export function RoomsPage() {
           </p>
           <h1 className="font-display text-4xl sm:text-5xl font-semibold">Rooms &amp; Suites</h1>
           <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base">
-            Explore our serene guest rooms and cottage suites. Select your dates and continue to WhatsApp to confirm availability and discuss payment arrangements directly with our team.
+            Explore our serene guest rooms and cottage suites. Select your dates, check real-time room availability, and complete your reservation online.
           </p>
           <div className="pt-1 flex flex-wrap justify-center gap-3">
             <Link
               to="/booking"
               className="inline-flex items-center gap-2 rounded-full bg-[#C9A227] hover:bg-[#b5901f] text-[#072818] font-bold px-6 py-2.5 text-xs tracking-wide"
             >
-              <MessageCircle className="w-4 h-4" />
-              BOOK NOW ON WHATSAPP
+              <Calendar className="w-4 h-4" />
+              BOOK NOW
             </Link>
             <a
               href={buildWhatsAppUrl(
@@ -164,8 +164,8 @@ export function RoomsPage() {
                     to="/booking"
                     className="inline-flex items-center gap-2 rounded-full bg-[#C9A227] hover:bg-[#b5901f] text-[#072818] text-xs font-bold px-6 py-2.5 tracking-wide"
                   >
-                    <MessageCircle className="w-4 h-4" />
-                    BOOK NOW ON WHATSAPP
+                    <Calendar className="w-4 h-4" />
+                    BOOK NOW
                   </Link>
                   <a
                     href={`tel:${config.phonePrimary}`}
@@ -270,8 +270,8 @@ export function RoomsPage() {
                       to={`/booking?room=${room.id}`}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B3B24] hover:bg-[#145A38] text-white font-semibold py-2.5 px-3 text-xs transition-colors"
                     >
-                      <MessageCircle className="w-3.5 h-3.5 text-[#E6C767]" />
-                      <span>BOOK NOW ON WHATSAPP</span>
+                      <Calendar className="w-3.5 h-3.5 text-[#E6C767]" />
+                      <span>BOOK NOW</span>
                     </Link>
                   </div>
                 </div>
@@ -306,8 +306,8 @@ export function RoomsPage() {
                 to="/booking"
                 className="inline-flex items-center gap-2 rounded-full bg-[#0B3B24] hover:bg-[#145A38] text-white font-bold px-6 py-2.5 text-xs tracking-wide"
               >
-                <MessageCircle className="w-4 h-4 text-[#E6C767]" />
-                <span>BOOK NOW ON WHATSAPP</span>
+                <Calendar className="w-4 h-4 text-[#E6C767]" />
+                <span>BOOK NOW</span>
               </Link>
               <a
                 href={`tel:${config.phonePrimary}`}

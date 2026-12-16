@@ -84,7 +84,7 @@ export function HomePage() {
                 to="/booking"
                 className="inline-flex items-center gap-2 rounded-full bg-[#C9A227] hover:bg-[#b5901f] text-[#072818] font-bold px-7 py-3.5 text-sm shadow-lg transition-all hover:-translate-y-0.5"
               >
-                <MessageCircle className="w-4 h-4" />
+                <Calendar className="w-4 h-4" />
                 <span>{homepage.hero.primaryCtaText}</span>
               </Link>
               <a
@@ -409,8 +409,8 @@ export function HomePage() {
                         to={`/booking?room=${room.id}`}
                         className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B3B24] hover:bg-[#145A38] text-white font-semibold py-2.5 px-3 text-xs transition-colors"
                       >
-                        <MessageCircle className="w-3.5 h-3.5 text-[#E6C767]" />
-                        <span>BOOK NOW ON WHATSAPP</span>
+                        <Calendar className="w-3.5 h-3.5 text-[#E6C767]" />
+                        <span>BOOK NOW</span>
                       </Link>
                       <Link
                         to={`/rooms/${room.slug || room.id}`}
@@ -451,8 +451,8 @@ export function HomePage() {
                   to="/booking"
                   className="inline-flex items-center gap-2 rounded-full bg-[#0B3B24] hover:bg-[#145A38] text-white font-bold px-6 py-2.5 text-xs tracking-wide"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#E6C767]" />
-                  <span>BOOK NOW ON WHATSAPP</span>
+                  <Calendar className="w-4 h-4 text-[#E6C767]" />
+                  <span>BOOK NOW</span>
                 </Link>
                 <a
                   href={`tel:${config.phonePrimary}`}
@@ -723,7 +723,7 @@ export function HomePage() {
               to="/booking"
               className="inline-flex items-center gap-2 rounded-full bg-[#C9A227] hover:bg-[#b5901f] text-[#072818] font-bold px-8 py-4 text-sm shadow-lg transition-transform hover:-translate-y-0.5"
             >
-              <MessageCircle className="w-4 h-4" />
+              <Calendar className="w-4 h-4" />
               <span>{homepage.cta.ctaText}</span>
             </Link>
           </div>

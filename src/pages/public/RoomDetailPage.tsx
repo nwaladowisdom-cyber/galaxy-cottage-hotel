@@ -28,10 +28,11 @@ export function RoomDetailPage() {
   const [checkOut, setCheckOut] = useState(addDaysISO(today, 1))
   const [adults, setAdults] = useState(1)
   const [children, setChildren] = useState(0)
+  const [roomsCount, setRoomsCount] = useState(1)
 
   const nights = calculateNights(checkIn, checkOut)
   const estimatedTotal =
-    room && room.pricePerNight != null ? nights * room.pricePerNight : null
+    room && room.pricePerNight != null ? nights * room.pricePerNight * roomsCount : null
 
   const handleBookRoom = (e: React.FormEvent) => {
     e.preventDefault()
@@ -42,6 +43,7 @@ export function RoomDetailPage() {
       checkOut,
       adults: String(adults),
       children: String(children),
+      rooms: String(roomsCount),
     })
     navigate(`/booking?${params.toString()}`)
   }
@@ -66,8 +68,8 @@ export function RoomDetailPage() {
             to="/booking"
             className="inline-flex items-center gap-2 rounded-full bg-[#C9A227] text-[#072818] px-6 py-3 text-xs font-bold tracking-wide"
           >
-            <MessageCircle className="w-4 h-4" />
-            BOOK NOW ON WHATSAPP
+            <Calendar className="w-4 h-4" />
+            BOOK NOW
           </Link>
         </div>
       </div>
@@ -253,7 +255,24 @@ export function RoomDetailPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1">
+                    Rooms
+                  </label>
+                  <select
+                    aria-label="Number of rooms"
+                    value={roomsCount}
+                    onChange={(e) => setRoomsCount(Number(e.target.value))}
+                    className="w-full rounded-xl border border-stone-300 bg-[#FAF9F6] px-2.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3B24]"
+                  >
+                    {[1, 2, 3].map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1">
                     Adults
@@ -261,11 +280,11 @@ export function RoomDetailPage() {
                   <select
                     value={adults}
                     onChange={(e) => setAdults(Number(e.target.value))}
-                    className="w-full rounded-xl border border-stone-300 bg-[#FAF9F6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3B24]"
+                    className="w-full rounded-xl border border-stone-300 bg-[#FAF9F6] px-2.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3B24]"
                   >
-                    {Array.from({ length: room.maxAdults }, (_, i) => i + 1).map((n) => (
+                    {Array.from({ length: room.maxAdults * roomsCount }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>
-                        {n} {n === 1 ? 'Adult' : 'Adults'}
+                        {n}
                       </option>
                     ))}
                   </select>
@@ -277,17 +296,20 @@ export function RoomDetailPage() {
                   <select
                     value={children}
                     onChange={(e) => setChildren(Number(e.target.value))}
-                    className="w-full rounded-xl border border-stone-300 bg-[#FAF9F6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3B24]"
+                    className="w-full rounded-xl border border-stone-300 bg-[#FAF9F6] px-2.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3B24]"
                   >
                     {Array.from(
                       {
                         length:
-                          Math.max(0, Math.min(room.maxChildren, room.maxOccupancy - adults)) + 1,
+                          Math.max(
+                            0,
+                            Math.min(room.maxChildren * roomsCount, room.maxOccupancy * roomsCount - adults)
+                          ) + 1,
                       },
                       (_, i) => i
                     ).map((n) => (
                       <option key={n} value={n}>
-                        {n} {n === 1 ? 'Child' : 'Children'}
+                        {n}
                       </option>
                     ))}
                   </select>
@@ -299,7 +321,8 @@ export function RoomDetailPage() {
                   <div className="flex justify-between text-stone-600">
                     <span>
                       {formatCurrency(room.pricePerNight!, config.currencySymbol)} &times; {nights}{' '}
-                      {nights === 1 ? 'night' : 'nights'}
+                      {nights === 1 ? 'night' : 'nights'} &times; {roomsCount}{' '}
+                      {roomsCount === 1 ? 'room' : 'rooms'}
                     </span>
                     <span className="font-semibold text-[#1E2421]">
                       {formatCurrency(estimatedTotal, config.currencySymbol)}
@@ -315,7 +338,7 @@ export function RoomDetailPage() {
               <div className="flex items-start gap-2 rounded-xl bg-[#F5EED8] border border-[#C9A227]/40 p-3 text-xs text-[#0B3B24]">
                 <Info className="w-4 h-4 text-[#C9A227] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Subject to Confirmation:</strong> Availability and payment arrangements are discussed directly with our reception desk on WhatsApp.
+                  <strong>Online Booking:</strong> Continue to check live availability for your dates, enter guest details, and pay securely on Paystack.
                 </span>
               </div>
 
@@ -323,8 +346,8 @@ export function RoomDetailPage() {
                 type="submit"
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B3B24] hover:bg-[#145A38] text-white font-bold py-3.5 text-xs tracking-wide shadow-md transition-colors cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4 text-[#E6C767]" />
-                <span>BOOK NOW ON WHATSAPP</span>
+                <Calendar className="w-4 h-4 text-[#E6C767]" />
+                <span>BOOK NOW</span>
               </button>
 
               <a
