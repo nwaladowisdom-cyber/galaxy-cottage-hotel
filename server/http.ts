@@ -6,11 +6,15 @@ export interface JsonResponse extends ServerResponse {
   json?: (body: unknown) => void
 }
 
-const DEFAULT_PRODUCTION_ORIGIN = 'https://galaxy-cottage-hotel.vercel.app'
+const DEFAULT_PRODUCTION_ORIGINS = [
+  'https://galaxycottage.com.ng',
+  'https://www.galaxycottage.com.ng',
+  'https://galaxy-cottage-hotel.vercel.app',
+]
 const LOCAL_DEV_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/
 
 export function getAllowedOriginSet(): Set<string> {
-  const allowed = new Set<string>([DEFAULT_PRODUCTION_ORIGIN])
+  const allowed = new Set<string>(DEFAULT_PRODUCTION_ORIGINS)
   const configuredSiteUrl = (process.env.SITE_URL || '').trim()
   if (configuredSiteUrl) {
     try {

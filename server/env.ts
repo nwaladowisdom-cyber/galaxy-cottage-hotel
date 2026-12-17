@@ -32,7 +32,7 @@ export function getServerConfig(options?: { requirePaystack?: boolean }): Server
   const allowLive = process.env.PAYSTACK_ALLOW_LIVE === 'true'
   const siteUrl = (
     process.env.SITE_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://galaxy-cottage-hotel.vercel.app')
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://galaxycottage.com.ng')
   )
     .trim()
     .replace(/\/+$/, '')

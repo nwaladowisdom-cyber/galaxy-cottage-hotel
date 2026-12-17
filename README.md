@@ -43,18 +43,18 @@ Administrator accounts must be provisioned server-side so the Supabase Auth user
      ```bash
      npm run admin:create -- --email=admin@galaxycottage.com --update-password
      ```
-4. Sign in privately at `/admin/login` (e.g., `https://galaxy-cottage-hotel.vercel.app/admin/login`). Access to `/admin` and `/api/admin/*` is strictly restricted to accounts whose Supabase Auth `user.id` matches an active row in `public.admin_users`.
+4. Sign in privately at `/admin/login` (e.g., `https://galaxycottage.com.ng/admin/login`). Access to `/admin` and `/api/admin/*` is strictly restricted to accounts whose Supabase Auth `user.id` matches an active row in `public.admin_users`.
 
 ### 3. Configure Paystack (Start in Test Mode)
 1. Sign in to your [Paystack Dashboard](https://dashboard.paystack.com) and switch to **Test Mode**.
 2. Go to **Settings -> API Keys & Webhooks** and copy your **Test Secret Key** (`sk_test_...`).
 3. Set your **Test Webhook URL** to:
    ```text
-   https://galaxy-cottage-hotel.vercel.app/api/paystack/webhook
+   https://galaxycottage.com.ng/api/paystack/webhook
    ```
 4. Paystack callback URL is automatically sent as:
    ```text
-   https://galaxy-cottage-hotel.vercel.app/booking/confirmation
+   https://galaxycottage.com.ng/booking/confirmation
    ```
 
 ### 4. Environment Variables (`.env.local` & Vercel)
@@ -70,7 +70,7 @@ SUPABASE_URL=https://your-project-ref.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 PAYSTACK_SECRET_KEY=sk_test_your_paystack_test_secret_key
 PAYSTACK_ALLOW_LIVE=false
-SITE_URL=https://galaxy-cottage-hotel.vercel.app
+SITE_URL=https://galaxycottage.com.ng
 ```
 
 > **Live Mode Guard:** `PAYSTACK_ALLOW_LIVE` defaults to `false`. Keep `sk_test_...` keys active until you verify everything in Test Mode and intentionally switch `PAYSTACK_SECRET_KEY` to `sk_live_...` + `PAYSTACK_ALLOW_LIVE=true`.

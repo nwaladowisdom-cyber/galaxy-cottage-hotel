@@ -292,20 +292,21 @@ describe('provisionAdminAccount server-side provisioning & duplicate protection'
 })
 
 describe('CORS origin allowlist enforcement', () => {
-  it('allows production domain and localhost dev origins and rejects arbitrary external origins', () => {
+  it('allows primary custom domain, old vercel domain, and localhost origins and rejects arbitrary external origins', () => {
+    expect(isAllowedCorsOrigin('https://galaxycottage.com.ng')).toBe(true)
+    expect(isAllowedCorsOrigin('https://www.galaxycottage.com.ng')).toBe(true)
     expect(isAllowedCorsOrigin('https://galaxy-cottage-hotel.vercel.app')).toBe(true)
     expect(isAllowedCorsOrigin('http://localhost:5173')).toBe(true)
     expect(isAllowedCorsOrigin('http://127.0.0.1:4173')).toBe(true)
     expect(isAllowedCorsOrigin('https://evil-site.example')).toBe(false)
+    expect(isAllowedCorsOrigin('https://galaxycottage.com.ng.evil.com')).toBe(false)
     expect(isAllowedCorsOrigin('https://galaxy-cottage-hotel.vercel.app.evil.com')).toBe(false)
 
     const allowedRes = createMockRes()
-    const allowedReq = createMockReq(undefined, { origin: 'https://galaxy-cottage-hotel.vercel.app' })
+    const allowedReq = createMockReq(undefined, { origin: 'https://galaxycottage.com.ng' })
     expect(applyCors(allowedReq, allowedRes)).toBe(false)
     const headersObj = (allowedRes as unknown as { headers: Record<string, string> }).headers
-    expect(headersObj['Access-Control-Allow-Origin']).toBe(
-      'https://galaxy-cottage-hotel.vercel.app'
-    )
+    expect(headersObj['Access-Control-Allow-Origin']).toBe('https://galaxycottage.com.ng')
     expect(headersObj['Access-Control-Allow-Origin']).not.toBe('*')
 
     const deniedRes = createMockRes()
