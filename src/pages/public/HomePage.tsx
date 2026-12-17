@@ -497,15 +497,23 @@ export function HomePage() {
               to="/facilities"
               className="group rounded-2xl bg-white border border-stone-200 overflow-hidden shadow-sm hover:shadow-lg transition-all"
             >
-              <div className="relative h-48 bg-stone-200 overflow-hidden">
-                <img
-                  src={facility.imageUrl}
-                  alt={facility.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#072818]/75 via-transparent to-transparent" />
+              <div className="relative h-48 bg-[#0B3B24] overflow-hidden">
+                {facility.imageUrl ? (
+                  <>
+                    <img
+                      src={facility.imageUrl}
+                      alt={facility.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#072818]/75 via-transparent to-transparent" />
+                  </>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#0B3B24] to-[#072818]">
+                    <DynamicIcon name={facility.icon} className="w-12 h-12 text-[#E6C767]" />
+                  </div>
+                )}
                 <div className="absolute bottom-3 left-3 p-2.5 rounded-xl bg-[#0B3B24]/90 text-[#E6C767] border border-[#C9A227]/40">
                   <DynamicIcon name={facility.icon} className="w-5 h-5" />
                 </div>
@@ -558,13 +566,13 @@ export function HomePage() {
       {/* 7B. PROMOTIONAL GALAXY RIDES SECTION (HOTEL CAR RENTAL SERVICE) */}
       <section className="pt-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <div className="rounded-3xl overflow-hidden bg-[#111111] text-white border border-[#D4AF37]/40 shadow-xl grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-5 h-72 lg:h-full min-h-[280px] bg-black relative">
+          <div className="lg:col-span-5 h-80 lg:h-full min-h-[340px] bg-black relative">
             <img
               src={GALAXY_RIDES_CONTENT.promoSection.imageUrl}
-              alt="Galaxy Rides Executive Vehicle"
+              alt="Galaxy Rides Executive Vehicle at Galaxy Cottage Suites"
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover opacity-90"
+              className="w-full h-full object-cover object-center opacity-95"
             />
             <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-transparent to-[#111111]/70" />
             <div className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-[#0A0A0A]/85 border border-[#D4AF37]/50 px-3.5 py-1.5 text-xs font-bold text-[#E6C767]">

@@ -16,6 +16,9 @@ import { GalleryPage } from '../pages/public/GalleryPage'
 import { HomePage } from '../pages/public/HomePage'
 import { RoomDetailPage } from '../pages/public/RoomDetailPage'
 import { RoomsPage } from '../pages/public/RoomsPage'
+import { GALAXY_RIDES_CONTENT } from '../data/carRentalData'
+import { FACILITIES } from '../data/facilitiesData'
+import { ROOMS } from '../data/roomsData'
 
 function renderRoute(initialEntry: string) {
   return render(
@@ -420,5 +423,35 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
     expect(screen.getByText(/Proposed suite amenities listed below/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^BOOK NOW$/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /PAY NOW/i })).not.toBeInTheDocument()
+  })
+
+  it('uses only supplied local images for rooms, Galaxy Rides, and updated facilities', () => {
+    const studio = ROOMS.find((room) => room.id === 'room-studio-apartment')
+    expect(studio?.pricePerNight).toBe(120000)
+    expect(studio?.images.map((img) => img.url)).toEqual([
+      '/images/hotel/studio-apartment-120k.jpeg',
+      '/images/hotel/studio-apartment-parlour.jpeg',
+    ])
+
+    const allRideUrls = [
+      GALAXY_RIDES_CONTENT.heroImage,
+      GALAXY_RIDES_CONTENT.flyerImageUrl,
+      GALAXY_RIDES_CONTENT.promoSection.imageUrl,
+      ...GALAXY_RIDES_CONTENT.services.map((s) => s.imageUrl),
+      ...GALAXY_RIDES_CONTENT.fleetGallery.map((g) => g.imageUrl),
+    ]
+    expect(allRideUrls.every((url) => url.startsWith('/images/rides/'))).toBe(true)
+
+    expect(FACILITIES.find((f) => f.id === 'fac-8')?.imageUrl).toBe('/images/hotel/boxing-ring.jpeg')
+    expect(FACILITIES.find((f) => f.id === 'fac-12')?.imageUrl).toBe(
+      '/images/hotel/power-lighting-detail.jpeg'
+    )
+    expect(FACILITIES.find((f) => f.id === 'fac-13')?.imageUrl).toBeUndefined()
+    expect(FACILITIES.find((f) => f.id === 'fac-14')?.imageUrl).toBeUndefined()
+
+    renderRoute('/facilities')
+    expect(screen.getByRole('heading', { name: '24/7 Power Supply' })).toBeInTheDocument()
+    expect(screen.getAllByText('24/7 Security').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('Complimentary').length).toBeGreaterThanOrEqual(2)
   })
 })

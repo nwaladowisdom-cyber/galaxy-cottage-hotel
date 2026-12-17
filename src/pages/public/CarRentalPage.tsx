@@ -152,27 +152,18 @@ export function CarRentalPage() {
             </div>
           </div>
 
-          {/* Flyer-Style Brand Highlight Card */}
+          {/* Official Promotional Flyer & Quick Service Selector */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl bg-[#121212]/95 border border-[#D4AF37]/45 p-7 sm:p-8 shadow-2xl space-y-6">
-              <div className="flex items-center gap-4 border-b border-[#D4AF37]/20 pb-5">
+            <div className="rounded-3xl bg-[#121212]/95 border border-[#D4AF37]/45 p-5 sm:p-6 shadow-2xl space-y-5">
+              <div className="rounded-2xl overflow-hidden bg-black border border-[#D4AF37]/30 aspect-[9/16] max-h-[420px] mx-auto">
                 <img
-                  src={GALAXY_RIDES_CONTENT.badgeUrl}
-                  alt="Galaxy Rides Logo"
-                  className="w-16 h-16 rounded-2xl border border-[#D4AF37]/50"
+                  src={GALAXY_RIDES_CONTENT.flyerImageUrl}
+                  alt="Galaxy Rides Official Promotional Flyer"
+                  className="w-full h-full object-contain"
                 />
-                <div>
-                  <p className="text-[11px] uppercase tracking-[0.25em] text-[#D4AF37] font-bold">
-                    Official Hotel Transport
-                  </p>
-                  <h2 className="font-display text-3xl font-semibold text-white">
-                    {GALAXY_RIDES_CONTENT.brandName}
-                  </h2>
-                  <p className="text-xs text-stone-400">{GALAXY_RIDES_CONTENT.tagline}</p>
-                </div>
               </div>
 
-              <ul className="space-y-3 text-sm text-stone-200">
+              <ul className="space-y-2.5 text-sm text-stone-200 pt-1">
                 {RIDE_SERVICE_TYPES.map((srv) => (
                   <li key={srv} className="flex items-center justify-between border-b border-white/5 pb-2">
                     <span className="flex items-center gap-2.5">
@@ -224,13 +215,13 @@ export function CarRentalPage() {
               key={service.id}
               className="group rounded-2xl bg-[#141414] border border-[#D4AF37]/25 hover:border-[#D4AF37] overflow-hidden shadow-lg transition-all flex flex-col"
             >
-              <div className="relative h-52 overflow-hidden bg-black">
+              <div className="relative h-60 overflow-hidden bg-black">
                 <img
                   src={service.imageUrl}
                   alt={service.title}
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
+                  className="w-full h-full object-cover object-center opacity-90 transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-transparent" />
                 <div className="absolute bottom-3 left-4 p-2.5 rounded-xl bg-[#0A0A0A]/90 border border-[#D4AF37]/50 text-[#E6C767]">
@@ -282,16 +273,16 @@ export function CarRentalPage() {
             {GALAXY_RIDES_CONTENT.fleetGallery.map((car, idx) => (
               <div
                 key={idx}
-                className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#D4AF37]/30 bg-black"
+                className="relative aspect-[3/4] rounded-2xl overflow-hidden border border-[#D4AF37]/30 bg-black"
               >
                 <img
                   src={car.imageUrl}
                   alt={car.title}
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover opacity-85"
+                  className={`w-full h-full ${car.isFlyer ? 'object-contain p-2 bg-[#070707]' : 'object-cover object-center opacity-90'}`}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent pointer-events-none" />
                 <div className="absolute bottom-4 left-4 right-4">
                   <p className="font-display text-xl font-semibold text-white">{car.title}</p>
                   <p className="text-xs text-[#E6C767]">{car.subtitle}</p>

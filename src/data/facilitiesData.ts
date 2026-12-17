@@ -82,11 +82,11 @@ export const FACILITIES: Facility[] = [
     id: 'fac-8',
     name: 'Gym & Fitness',
     slug: 'gym-fitness',
-    shortDescription: 'Dedicated wellness and fitness support during your stay.',
+    shortDescription: 'Dedicated wellness, boxing ring arena, and fitness support during your stay.',
     description:
-      'Maintain your daily wellness routine alongside relaxing swims in our full-sized pool and invigorating morning walks around our serene gated compound.',
+      'Maintain your daily wellness routine alongside our outdoor boxing ring arena, refreshing swims in our full-sized pool, and morning walks around our serene gated compound.',
     icon: 'Dumbbell',
-    imageUrl: '/images/hotel/swimming-pool.jpeg',
+    imageUrl: '/images/hotel/boxing-ring.jpeg',
     showOnHomepage: false,
   },
   {
@@ -130,7 +130,7 @@ export const FACILITIES: Facility[] = [
     description:
       'Enjoy uninterrupted air conditioning, lighting, and connectivity day and night thanks to our reliable round-the-clock power infrastructure.',
     icon: 'Zap',
-    imageUrl: '/images/hotel/hotel-interior-3.jpeg',
+    imageUrl: '/images/hotel/power-lighting-detail.jpeg',
     showOnHomepage: false,
   },
   {
@@ -141,7 +141,16 @@ export const FACILITIES: Facility[] = [
     description:
       'Your safety is paramount. Our perimeter, courtyard car park, and guest wings are safeguarded around the clock by vigilant security personnel.',
     icon: 'ShieldCheck',
-    imageUrl: '/images/hotel/hotel-exterior-main.jpeg',
+    showOnHomepage: false,
+  },
+  {
+    id: 'fac-14',
+    name: 'Complimentary',
+    slug: 'complimentary-amenities',
+    shortDescription: 'Complimentary guest Wi-Fi, daily housekeeping, and courteous concierge care.',
+    description:
+      'Every stay includes thoughtful complimentary touches — from high-speed wireless internet and fresh room linens to attentive front-desk assistance whenever you need it.',
+    icon: 'Coffee',
     showOnHomepage: false,
   },
 ]

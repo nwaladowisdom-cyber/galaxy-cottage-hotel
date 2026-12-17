@@ -93,7 +93,7 @@ export interface Facility {
   shortDescription: string
   description: string
   icon: string
-  imageUrl: string
+  imageUrl?: string
   showOnHomepage: boolean
 }
 

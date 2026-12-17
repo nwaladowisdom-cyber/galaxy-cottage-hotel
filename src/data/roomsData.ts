@@ -192,12 +192,12 @@ export const ROOMS: Room[] = [
     roomSize: 'Spacious Studio Suite',
     images: [
       {
-        url: '/images/hotel/studio-apartment-120k.jpg',
-        caption: 'Studio Apartment Room — ₦120,000 per night',
+        url: '/images/hotel/studio-apartment-120k.jpeg',
+        caption: 'Studio Apartment Bedroom — ₦120,000 per night',
       },
       {
-        url: '/images/hotel/apartment-sitting-room.jpeg',
-        caption: 'Studio Apartment Sitting Area & Lounge',
+        url: '/images/hotel/studio-apartment-parlour.jpeg',
+        caption: 'Studio Apartment Parlour & Living Lounge',
       },
     ],
     /**
