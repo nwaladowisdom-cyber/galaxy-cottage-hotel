@@ -61,10 +61,12 @@ export function buildWhatsAppUrl(whatsappNumber: string | null | undefined, mess
 }
 
 export function buildWhatsAppReservationMessage(params: {
+  bookingReference?: string
   customerName: string
   customerPhone: string
   customerEmail?: string
   roomName: string
+  roomsCount?: number
   checkInDate: string
   checkOutDate: string
   adults: number
@@ -81,31 +83,43 @@ export function buildWhatsAppReservationMessage(params: {
   } (${params.adults + params.children} Total)`
 
   const special = params.specialRequests?.trim() ? params.specialRequests.trim() : 'None'
+  const roomLine =
+    params.roomsCount && params.roomsCount > 1
+      ? `${params.roomName} (${params.roomsCount} Rooms)`
+      : params.roomName
+
+  const totalFormatted =
+    params.estimatedTotal != null && params.estimatedTotal > 0
+      ? formatCurrency(
+          params.estimatedTotal,
+          params.currencySymbol || HOTEL_CONFIG.currencySymbol
+        )
+      : 'To be confirmed by hotel'
+
   const lines = [
     `Hello ${HOTEL_CONFIG.hotelName}!`,
     '',
-    'I would like to make a room booking enquiry.',
+    'I would like to complete my room reservation.',
     '',
     'BOOKING DETAILS',
+    ...(params.bookingReference ? [`Booking Reference: ${params.bookingReference}`] : []),
     `Customer Name: ${params.customerName}`,
     `Phone Number: ${params.customerPhone}`,
     ...(params.customerEmail?.trim() ? [`Email Address: ${params.customerEmail.trim()}`] : []),
-    `Selected Room: ${params.roomName}`,
+    `Room Booked: ${roomLine}`,
     `Check-in Date: ${params.checkInDate}`,
     `Check-out Date: ${params.checkOutDate}`,
     `Number of Guests: ${guestSummary}`,
     `Number of Nights: ${params.nights}`,
-    ...(params.estimatedTotal != null && params.estimatedTotal > 0
-      ? [
-          `Estimated Booking Amount: ${formatCurrency(
-            params.estimatedTotal,
-            params.currencySymbol || HOTEL_CONFIG.currencySymbol
-          )}`,
-        ]
-      : ['Estimated Booking Amount: To be confirmed by hotel']),
+    `Total Amount Payable: ${totalFormatted}`,
     `Special Requests: ${special}`,
     '',
-    'Please let me know room availability, confirmation, and payment arrangements.',
+    'BANK TRANSFER DETAILS',
+    `Bank: ${HOTEL_CONFIG.bankDetails.bankName}`,
+    `Account Number: ${HOTEL_CONFIG.bankDetails.accountNumber}`,
+    `Account Name: ${HOTEL_CONFIG.bankDetails.accountName}`,
+    '',
+    'I will transfer the exact booking amount and share my payment proof here for confirmation.',
     '',
     'Thank you.',
   ]

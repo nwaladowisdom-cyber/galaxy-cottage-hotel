@@ -9,7 +9,6 @@ import {
 } from '../../server/bookingService.js'
 import { createSupabaseAdmin, getServerConfig } from '../../server/env.js'
 import { applyCors, readJsonBody, sendJson } from '../../server/http.js'
-import { initializePaystackTransaction } from '../../server/paystack.js'
 
 interface InitializeBookingBody {
   roomId?: string
@@ -31,7 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const config = getServerConfig({ requirePaystack: true })
+    getServerConfig()
     const supabase = createSupabaseAdmin()
     const body = await readJsonBody<InitializeBookingBody>(req)
 
@@ -82,6 +81,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const bookingReference = generateBookingReference()
     const paymentReference = generatePaymentReference()
 
+    // Save reservation as Pending Payment with a 24-hour inventory hold while awaiting transfer proof
     const { data: rpcRows, error: rpcError } = await supabase.rpc('create_pending_booking_atomic', {
       p_booking_reference: bookingReference,
       p_payment_reference: paymentReference,
@@ -95,8 +95,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       p_guest_email: guestEmail,
       p_guest_phone: guestPhone,
       p_special_requests: specialRequests,
-      p_paystack_mode: config.paystackMode,
-      p_hold_minutes: 15,
+      p_paystack_mode: 'live',
+      p_hold_minutes: 1440,
     })
 
     if (rpcError) {
@@ -110,81 +110,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
     }
 
-    const callbackUrl = `${config.siteUrl}/booking/confirmation`
-
-    try {
-      const paystackData = await initializePaystackTransaction({
-        secretKey: config.paystackSecretKey,
-        email: guestEmail,
-        amountKobo: Number(created.amount_kobo),
-        reference: paymentReference,
-        callbackUrl,
-        metadata: {
-          booking_id: created.booking_id,
-          booking_reference: bookingReference,
-          room_id: roomId,
-          room_name: created.room_name,
-          rooms_count: roomsCount,
-          check_in_date: checkInDate,
-          check_out_date: checkOutDate,
-          nights: created.nights,
-          customer_name: guestName,
-          customer_phone: guestPhone,
-          hotel: 'Galaxy Cottage Suites and Hotel',
-        },
+    // Record payment method as Bank Transfer / WhatsApp proof (status remains 'pending')
+    await supabase
+      .from('payments')
+      .update({
+        provider: 'bank_transfer',
+        channel: 'bank_transfer',
+        gateway_response: 'Pending Bank Transfer — Send payment proof on WhatsApp',
       })
+      .eq('reference', paymentReference)
 
-      await supabase
-        .from('bookings')
-        .update({
-          paystack_access_code: paystackData.access_code,
-          paystack_authorization_url: paystackData.authorization_url,
-        })
-        .eq('id', created.booking_id)
+    const { data: bookingRow } = await supabase
+      .from('bookings')
+      .select('*')
+      .eq('id', created.booking_id)
+      .single()
 
-      const { data: bookingRow } = await supabase
-        .from('bookings')
-        .select('*')
-        .eq('id', created.booking_id)
-        .single()
-
-      return sendJson(res, 200, {
-        authorizationUrl: paystackData.authorization_url,
-        accessCode: paystackData.access_code,
-        reference: paystackData.reference,
-        bookingReference,
-        paystackMode: config.paystackMode,
-        booking: bookingRow ? mapBookingRowToSummary(bookingRow as Record<string, unknown>) : null,
-      })
-    } catch (paystackErr) {
-      // Release the temporary checkout hold immediately if Paystack initialize failed
-      await supabase
-        .from('bookings')
-        .update({
-          payment_status: 'failed',
-          expires_at: new Date().toISOString(),
-        })
-        .eq('id', created.booking_id)
-
-      await supabase
-        .from('payments')
-        .update({
-          status: 'failed',
-          gateway_response:
-            paystackErr instanceof Error ? paystackErr.message : 'Paystack initialize error',
-        })
-        .eq('reference', paymentReference)
-
-      return sendJson(res, 502, {
-        error:
-          paystackErr instanceof Error
-            ? paystackErr.message
-            : 'Unable to connect to Paystack checkout.',
-      })
-    }
+    return sendJson(res, 200, {
+      bookingReference,
+      reference: paymentReference,
+      booking: bookingRow ? mapBookingRowToSummary(bookingRow as Record<string, unknown>) : null,
+    })
   } catch (err) {
     return sendJson(res, 500, {
-      error: err instanceof Error ? err.message : 'Failed to initialize booking payment.',
+      error: err instanceof Error ? err.message : 'Unable to save room reservation.',
     })
   }
 }

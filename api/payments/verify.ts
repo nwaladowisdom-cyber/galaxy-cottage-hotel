@@ -1,8 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { mapBookingRowToSummary, settleVerifiedPaystackPayment } from '../../server/bookingService.js'
+import { mapBookingRowToSummary } from '../../server/bookingService.js'
 import { createSupabaseAdmin, getServerConfig } from '../../server/env.js'
 import { applyCors, getQueryParams, sendJson } from '../../server/http.js'
-import { verifyPaystackTransaction } from '../../server/paystack.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return
@@ -15,72 +14,73 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const bookingReference = (query.get('bookingReference') || '').trim()
 
   if (!reference && !bookingReference) {
-    return sendJson(res, 400, { error: 'Payment reference or bookingReference is required.' })
+    return sendJson(res, 400, { error: 'Booking reference or payment reference is required.' })
   }
 
   try {
-    const config = getServerConfig({ requirePaystack: true })
+    getServerConfig()
     const supabase = createSupabaseAdmin()
 
-    let paymentReference = reference
     let existingBooking: Record<string, unknown> | null = null
 
-    if (!paymentReference && bookingReference) {
-      const { data: byBooking } = await supabase
+    if (bookingReference) {
+      const { data: byBooking, error } = await supabase
         .from('bookings')
         .select('*')
         .eq('booking_reference', bookingReference)
         .maybeSingle()
 
-      if (!byBooking) {
-        return sendJson(res, 404, { error: 'Booking reference not found.' })
-      }
-      existingBooking = byBooking as Record<string, unknown>
-      paymentReference = String(byBooking.paystack_reference || '')
-    } else {
-      const { data: byPayRef } = await supabase
+      if (error) return sendJson(res, 500, { error: error.message })
+      existingBooking = (byBooking as Record<string, unknown> | null) || null
+    } else if (reference) {
+      const { data: byPayRef, error } = await supabase
         .from('bookings')
         .select('*')
-        .eq('paystack_reference', paymentReference)
+        .eq('paystack_reference', reference)
         .maybeSingle()
 
-      existingBooking = (byPayRef as Record<string, unknown>) || null
+      if (error) return sendJson(res, 500, { error: error.message })
+      existingBooking = (byPayRef as Record<string, unknown> | null) || null
     }
 
-    if (!paymentReference) {
-      return sendJson(res, 404, { error: 'No Paystack transaction reference exists for this booking.' })
+    if (!existingBooking) {
+      return sendJson(res, 404, { error: 'Reservation reference not found.' })
     }
 
-    // If booking was already settled and confirmed/paid in DB (e.g. via webhook),
-    // return verified status immediately without risk of double confirmation.
-    if (
-      existingBooking &&
-      existingBooking.payment_status === 'paid' &&
-      existingBooking.booking_status !== 'pending'
-    ) {
+    const booking = mapBookingRowToSummary(existingBooking)
+
+    if (booking.paymentStatus === 'paid' && booking.bookingStatus !== 'cancelled') {
       return sendJson(res, 200, {
         outcome: 'paid',
-        message: 'Payment verified. Your reservation is confirmed and paid.',
-        booking: mapBookingRowToSummary(existingBooking),
-        paystackMode: config.paystackMode,
-        alreadySettled: true,
-        conflictOverbooked: false,
+        message: 'Payment confirmed by Galaxy Cottage Suites and Hotel. Your reservation is confirmed!',
+        booking,
       })
     }
 
-    const txData = await verifyPaystackTransaction({
-      secretKey: config.paystackSecretKey,
-      reference: paymentReference,
-    })
+    if (
+      booking.bookingStatus === 'cancelled' ||
+      booking.paymentStatus === 'failed' ||
+      booking.paymentStatus === 'refunded'
+    ) {
+      return sendJson(res, 200, {
+        outcome: 'failed',
+        message:
+          booking.bookingStatus === 'cancelled'
+            ? 'This reservation has been cancelled.'
+            : 'Payment for this reservation was marked failed or refunded. Contact reception on WhatsApp for assistance.',
+        booking,
+      })
+    }
 
-    const settled = await settleVerifiedPaystackPayment(supabase, paymentReference, txData)
     return sendJson(res, 200, {
-      ...settled,
-      paystackMode: config.paystackMode,
+      outcome: 'pending',
+      message:
+        'Your reservation is saved with status Pending Payment. Please transfer the exact booking amount to our Zenith Bank account and send your payment proof on WhatsApp for confirmation.',
+      booking,
     })
   } catch (err) {
     return sendJson(res, 500, {
-      error: err instanceof Error ? err.message : 'Unable to verify Paystack transaction.',
+      error: err instanceof Error ? err.message : 'Unable to load reservation confirmation.',
     })
   }
 }

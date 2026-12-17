@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
+  Building2,
   Calendar,
+  Check,
   CheckCircle2,
-  CreditCard,
+  Copy,
   Info,
   Loader2,
-  Lock,
   MessageCircle,
   ShieldCheck,
   Users,
@@ -18,14 +19,15 @@ import { useToast } from '../../context/ToastContext'
 import { ROOMS } from '../../data/roomsData'
 import {
   checkRoomAvailability,
+  createRoomReservation,
   fetchHealthStatus,
   fetchLiveRooms,
-  initializeBookingPayment,
   type AvailabilityResult,
   type LiveRoomRecord,
 } from '../../lib/bookingApi'
 import {
   addDaysISO,
+  buildWhatsAppReservationMessage,
   buildWhatsAppUrl,
   calculateNights,
   formatCurrency,
@@ -35,6 +37,7 @@ import {
 
 export function BookingPage() {
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const { config } = useSiteData()
   const { showToast } = useToast()
 
@@ -51,8 +54,6 @@ export function BookingPage() {
 
   const [liveRooms, setLiveRooms] = useState<LiveRoomRecord[] | null>(null)
   const [dbConfigured, setDbConfigured] = useState<boolean | null>(null)
-  const [paystackConfigured, setPaystackConfigured] = useState<boolean | null>(null)
-  const [paystackMode, setPaystackMode] = useState<'test' | 'live'>('test')
 
   const [selectedRoomId, setSelectedRoomId] = useState(
     ROOMS.find((r) => r.id === preselectedRoomId)?.id || ROOMS[0]?.id || ''
@@ -72,7 +73,8 @@ export function BookingPage() {
   const [checkingAvailability, setCheckingAvailability] = useState(false)
   const [availability, setAvailability] = useState<AvailabilityResult | null>(null)
   const [availabilityError, setAvailabilityError] = useState<string | null>(null)
-  const [submittingPayment, setSubmittingPayment] = useState(false)
+  const [submittingReservation, setSubmittingReservation] = useState(false)
+  const [copiedAccount, setCopiedAccount] = useState(false)
 
   // Fetch server health & authoritative DB room inventory/prices
   useEffect(() => {
@@ -82,8 +84,6 @@ export function BookingPage() {
         if (!active) return
         if (health) {
           setDbConfigured(health.supabaseConfigured)
-          setPaystackConfigured(health.paystackConfigured)
-          setPaystackMode(health.paystackMode)
         }
         if (roomsPayload?.configured && roomsPayload.rooms.length > 0) {
           setLiveRooms(roomsPayload.rooms)
@@ -184,8 +184,7 @@ export function BookingPage() {
     if (totalGuests > maxGuestsAllowed) {
       showToast(
         `Guest count (${totalGuests}) exceeds capacity for ${roomsCount} room(s) (${maxGuestsAllowed} max). Increase room count or reduce guests.`,
-        'error'
-      )
+        'error')
       return
     }
     if (!customerName.trim() || customerName.trim().length < 2) {
@@ -200,11 +199,8 @@ export function BookingPage() {
       showToast('Please enter a valid phone number.', 'error')
       return
     }
-    if (dbConfigured === false || paystackConfigured === false) {
-      showToast(
-        'Online reservation database / Paystack environment keys are not yet configured.',
-        'error'
-      )
+    if (dbConfigured === false) {
+      showToast('Online reservation database is not yet configured in environment variables.', 'error')
       return
     }
     if (checkingAvailability) {
@@ -222,11 +218,23 @@ export function BookingPage() {
     setStage('review')
   }
 
-  const handlePayNow = async () => {
-    if (!selectedRoom || submittingPayment) return
-    setSubmittingPayment(true)
+  const handleCopyAccount = async () => {
     try {
-      const result = await initializeBookingPayment({
+      await navigator.clipboard.writeText(config.bankDetails.accountNumber)
+      setCopiedAccount(true)
+      showToast('Account number copied to clipboard.', 'success')
+      window.setTimeout(() => setCopiedAccount(false), 2500)
+    } catch {
+      showToast('Copy the account number: 1990237784', 'info')
+    }
+  }
+
+  const handleContinueToWhatsApp = async () => {
+    if (!selectedRoom || submittingReservation) return
+    setSubmittingReservation(true)
+
+    try {
+      const result = await createRoomReservation({
         roomId: selectedRoom.id,
         roomsCount,
         checkInDate: checkIn,
@@ -239,14 +247,36 @@ export function BookingPage() {
         specialRequests: specialRequests.trim() || undefined,
       })
 
-      showToast('Redirecting to secure Paystack checkout...', 'success')
-      window.location.assign(result.authorizationUrl)
+      const savedBooking = result.booking
+      const whatsappMsg = buildWhatsAppReservationMessage({
+        bookingReference: result.bookingReference,
+        customerName: savedBooking?.guestName || customerName.trim(),
+        customerPhone: savedBooking?.guestPhone || customerPhone.trim(),
+        customerEmail: savedBooking?.guestEmail || customerEmail.trim(),
+        roomName: savedBooking?.roomName || selectedRoom.name,
+        roomsCount: savedBooking?.roomsCount || roomsCount,
+        checkInDate: savedBooking?.checkInDate || checkIn,
+        checkOutDate: savedBooking?.checkOutDate || checkOut,
+        adults: savedBooking?.adults || adults,
+        children: savedBooking?.children ?? children,
+        nights: savedBooking?.nights || nights,
+        estimatedTotal: savedBooking?.totalAmountNgn ?? estimatedTotal,
+        currencySymbol: config.currencySymbol,
+        specialRequests: specialRequests.trim() || undefined,
+      })
+
+      const whatsappUrl = buildWhatsAppUrl(config.whatsappNumber, whatsappMsg)
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
+      showToast('Reservation saved! Opening WhatsApp with your booking details...', 'success')
+      navigate(
+        `/booking/confirmation?bookingReference=${encodeURIComponent(result.bookingReference)}`
+      )
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Could not start Paystack payment.',
+        err instanceof Error ? err.message : 'Could not save your reservation. Please try again.',
         'error'
       )
-      setSubmittingPayment(false)
+      setSubmittingReservation(false)
     }
   }
 
@@ -261,33 +291,30 @@ export function BookingPage() {
             Online Room Reservation
           </p>
           <h1 className="font-display text-3xl sm:text-5xl font-semibold">
-            Book Your Stay at {config.hotelName}
+            Reserve Your Stay at {config.hotelName}
           </h1>
           <p className="text-white/80 text-sm sm:text-base max-w-2xl mx-auto">
-            Choose your suite, verify live availability for your dates, review your full cost breakdown, and confirm securely online with Paystack.
+            Select your suite and dates, check real-time room availability, review your booking total, and continue to WhatsApp with your bank transfer instructions.
           </p>
         </div>
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-6">
-        {(dbConfigured === false || paystackConfigured === false) && (
+        {dbConfigured === false && (
           <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-900">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">Payment &amp; Database Setup Required</p>
+              <p className="font-bold">Reservation Database Configuration Required</p>
               <p className="mt-0.5">
-                {dbConfigured === false &&
-                  'Supabase database environment variables are missing. '}
-                {paystackConfigured === false &&
-                  'PAYSTACK_SECRET_KEY (Test Mode sk_test_...) is missing. '}
-                Configure these keys in Vercel / <code>.env.local</code> before live checkout can process.
+                Supabase database environment variables are missing. Configure them in Vercel /{' '}
+                <code>.env.local</code> before saving live reservations.
               </p>
             </div>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-          {/* Left 2 Columns: Booking Step 1 Form OR Step 2 Summary + PAY NOW */}
+          {/* Left 2 Columns: Step 1 Form OR Step 2 Summary + Bank Details + Continue to WhatsApp */}
           <div className="lg:col-span-2">
             {stage === 'form' ? (
               <form
@@ -300,7 +327,7 @@ export function BookingPage() {
                       Step 1: Dates, Suite &amp; Guest Details
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
-                      Complete your stay details and confirm room availability before proceeding to payment.
+                      Complete your stay details and confirm room availability before viewing your reservation summary.
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF9F6] border border-stone-200 px-3 py-1 text-xs font-semibold text-[#0B3B24]">
@@ -580,7 +607,7 @@ export function BookingPage() {
                 <div className="rounded-2xl bg-[#F5EED8] border border-[#C9A227]/50 p-4 flex items-start gap-3 text-xs sm:text-sm text-[#0B3B24]">
                   <Info className="w-5 h-5 text-[#C9A227] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">Review Summary Before Payment</p>
+                    <p className="font-bold">Reservation &amp; Bank Transfer Confirmation</p>
                     <p className="text-[#1E2421]/85 mt-0.5">{config.bookingPolicy}</p>
                   </div>
                 </div>
@@ -601,7 +628,7 @@ export function BookingPage() {
                       Step 2 of 2 &bull; Final Summary
                     </p>
                     <h2 className="font-display text-3xl font-semibold text-[#0B3B24]">
-                      Confirm Booking &amp; Complete Payment
+                      Review Reservation &amp; Continue to WhatsApp
                     </h2>
                   </div>
                   <button
@@ -643,7 +670,7 @@ export function BookingPage() {
 
                   <div className="space-y-3">
                     <h3 className="font-semibold text-xs uppercase tracking-wider text-stone-500">
-                      Guest Details &amp; Rate
+                      Guest Details
                     </h3>
                     <p>
                       <span className="text-stone-500 block text-xs">Full Name</span>
@@ -682,50 +709,96 @@ export function BookingPage() {
                     </span>
                   </div>
                   <div className="border-t border-white/20 pt-3 flex justify-between items-baseline">
-                    <span className="font-semibold text-base">Total Booking Cost</span>
+                    <span className="font-semibold text-base">Total Amount Payable</span>
                     <span className="font-display text-3xl font-bold text-[#E6C767]">
                       {formatCurrency(estimatedTotal, config.currencySymbol)}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-stone-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[#0B3B24]" />
-                    Secured by Paystack &bull; Server-side price &amp; availability verified
+                {/* Bank Transfer Instructions Preview */}
+                <div className="rounded-2xl bg-[#FAF9F6] border border-[#C9A227]/60 p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-xl font-semibold text-[#0B3B24] flex items-center gap-2">
+                      <Building2 className="w-5 h-5 text-[#C9A227]" />
+                      Bank Transfer Details
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleCopyAccount}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B3B24]/25 px-3 py-1.5 text-xs font-semibold text-[#0B3B24] hover:bg-stone-100 cursor-pointer"
+                    >
+                      {copiedAccount ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-[#C9A227]" />
+                      )}
+                      <span>{copiedAccount ? 'Copied' : 'Copy Account No.'}</span>
+                    </button>
+                  </div>
+                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-1">
+                    <div className="rounded-xl bg-white border border-stone-200 p-3">
+                      <dt className="text-[11px] uppercase tracking-wider text-stone-500">Bank</dt>
+                      <dd className="font-semibold text-[#0B3B24] mt-0.5">
+                        {config.bankDetails.bankName}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-white border border-stone-200 p-3">
+                      <dt className="text-[11px] uppercase tracking-wider text-stone-500">
+                        Account Number
+                      </dt>
+                      <dd className="font-mono font-bold text-[#0B3B24] text-base mt-0.5">
+                        {config.bankDetails.accountNumber}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-white border border-stone-200 p-3">
+                      <dt className="text-[11px] uppercase tracking-wider text-stone-500">
+                        Account Name
+                      </dt>
+                      <dd className="font-semibold text-[#0B3B24] mt-0.5">
+                        {config.bankDetails.accountName}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="text-xs text-stone-600 leading-relaxed">
+                    Please transfer the exact booking amount (
+                    <strong>{formatCurrency(estimatedTotal, config.currencySymbol)}</strong>) and
+                    send your payment proof to our hotel on WhatsApp. Your reservation is saved as{' '}
+                    <strong>Pending Payment</strong> until verified by our reception team.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs text-stone-600">
+                  <ShieldCheck className="w-4 h-4 text-[#0B3B24]" />
+                  <span>
+                    Clicking below saves your reservation reference first and opens WhatsApp with all booking &amp; bank transfer details pre-filled.
                   </span>
-                  {paystackMode === 'test' && (
-                    <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 font-semibold">
-                      Paystack Test Mode Active
-                    </span>
-                  )}
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     type="button"
                     onClick={() => setStage('form')}
-                    disabled={submittingPayment}
+                    disabled={submittingReservation}
                     className="sm:w-1/3 rounded-xl border border-[#0B3B24]/30 text-[#0B3B24] font-semibold py-4 text-sm hover:bg-stone-50 cursor-pointer"
                   >
                     Back
                   </button>
                   <button
                     type="button"
-                    onClick={handlePayNow}
-                    disabled={submittingPayment}
+                    onClick={handleContinueToWhatsApp}
+                    disabled={submittingReservation}
                     className="sm:w-2/3 inline-flex items-center justify-center gap-2 rounded-xl bg-[#C9A227] hover:bg-[#b5901f] disabled:opacity-60 text-[#072818] font-bold py-4 text-sm tracking-wide shadow-md transition-colors cursor-pointer"
                   >
-                    {submittingPayment ? (
+                    {submittingReservation ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Initializing Paystack Checkout...</span>
+                        <span>Saving Reservation...</span>
                       </>
                     ) : (
                       <>
-                        <Lock className="w-4 h-4" />
-                        <CreditCard className="w-4 h-4" />
-                        <span>PAY NOW ({formatCurrency(estimatedTotal, config.currencySymbol)})</span>
+                        <MessageCircle className="w-4 h-4" />
+                        <span>Continue to WhatsApp</span>
                       </>
                     )}
                   </button>
@@ -781,13 +854,13 @@ export function BookingPage() {
 
               <div className="border-t border-stone-200 pt-4 space-y-1">
                 <div className="flex justify-between items-baseline">
-                  <span className="text-sm font-semibold text-[#0B3B24]">Total Cost</span>
+                  <span className="text-sm font-semibold text-[#0B3B24]">Total Amount Payable</span>
                   <span className="text-2xl font-bold text-[#0B3B24]">
                     {formatCurrency(estimatedTotal, config.currencySymbol)}
                   </span>
                 </div>
                 <p className="text-xs text-stone-500 pt-1">
-                  Confirmed immediately after verified Paystack payment.
+                  Confirmed once bank transfer proof is verified by reception on WhatsApp.
                 </p>
               </div>
             </div>

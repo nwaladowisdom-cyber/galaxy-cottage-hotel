@@ -338,7 +338,7 @@ export function RoomDetailPage() {
               <div className="flex items-start gap-2 rounded-xl bg-[#F5EED8] border border-[#C9A227]/40 p-3 text-xs text-[#0B3B24]">
                 <Info className="w-4 h-4 text-[#C9A227] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Online Booking:</strong> Continue to check live availability for your dates, enter guest details, and pay securely on Paystack.
+                  <strong>Reservation &amp; Payment:</strong> Continue to check live availability, enter guest details, receive bank transfer instructions, and send proof via WhatsApp.
                 </span>
               </div>
 

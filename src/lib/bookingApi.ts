@@ -147,7 +147,7 @@ export async function checkRoomAvailability(params: {
   return parseApiJson(res)
 }
 
-export async function initializeBookingPayment(body: {
+export async function createRoomReservation(body: {
   roomId: string
   roomsCount: number
   checkInDate: string
@@ -159,11 +159,8 @@ export async function initializeBookingPayment(body: {
   guestPhone: string
   specialRequests?: string
 }): Promise<{
-  authorizationUrl: string
-  accessCode: string
-  reference: string
   bookingReference: string
-  paystackMode: 'test' | 'live'
+  reference: string
   booking: BookingSummaryDto | null
 }> {
   const res = await fetch('/api/bookings/initialize', {
@@ -174,16 +171,13 @@ export async function initializeBookingPayment(body: {
   return parseApiJson(res)
 }
 
-export async function verifyPaystackPayment(params: {
+export async function fetchReservationConfirmation(params: {
   reference?: string
   bookingReference?: string
 }): Promise<{
   outcome: 'paid' | 'pending' | 'failed'
   message: string
   booking: BookingSummaryDto | null
-  paystackMode: 'test' | 'live'
-  alreadySettled: boolean
-  conflictOverbooked: boolean
 }> {
   const qs = new URLSearchParams()
   if (params.reference) qs.set('reference', params.reference)
@@ -238,9 +232,16 @@ export async function patchAdminBooking(
   accessToken: string,
   body: {
     bookingId: string
-    action: 'check_in' | 'check_out' | 'cancel' | 'verify_payment' | 'update_notes'
+    action:
+      | 'check_in'
+      | 'check_out'
+      | 'cancel'
+      | 'confirm_payment'
+      | 'verify_payment'
+      | 'update_notes'
     reason?: string
     adminNotes?: string
+    paymentNote?: string
   }
 ): Promise<{
   ok?: boolean

@@ -143,7 +143,7 @@ export function Footer() {
                 Check-in: {config.checkInTime} &bull; Check-out: {config.checkOutTime}
               </li>
               <li className="text-[#E6C767] text-xs font-medium">
-                Secure Online Payment via Paystack
+                Bank Transfer &amp; WhatsApp Confirmation
               </li>
             </ul>
           </div>

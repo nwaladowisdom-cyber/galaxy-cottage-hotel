@@ -43,6 +43,11 @@ export interface HotelConfig {
   checkInTime: string
   checkOutTime: string
   bookingPolicy: string
+  bankDetails: {
+    bankName: string
+    accountNumber: string
+    accountName: string
+  }
   copyrightText: string
 }
 

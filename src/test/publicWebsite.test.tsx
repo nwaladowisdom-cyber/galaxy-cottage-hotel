@@ -117,14 +117,15 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
     })
   })
 
-  it('requires availability check and summary review before revealing PAY NOW on /booking', async () => {
+  it('saves reservation as Pending Payment, displays bank transfer details, and opens WhatsApp on /booking', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
       if (url.startsWith('/api/health')) {
         return jsonResponse({
           ok: true,
           supabaseConfigured: true,
-          paystackConfigured: true,
+          paystackConfigured: false,
           paystackMode: 'test',
           allowLive: false,
         })
@@ -141,21 +142,43 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
           bookedUnits: 0,
           remainingUnits: 1,
           reason: 'Available',
-          nights: 2,
+          nights: 1,
           roomsCount: 1,
           maxOccupancyPerRoom: 2,
           pricePerNightNgn: 40000,
-          totalAmountNgn: 80000,
+          totalAmountNgn: 40000,
         })
       }
       if (url.startsWith('/api/bookings/initialize')) {
         return jsonResponse({
-          authorizationUrl: 'https://checkout.paystack.com/test-auth-url',
-          accessCode: 'acc_test',
-          reference: 'GCPAY-20261220-ABCD1234',
           bookingReference: 'GC-20261220-ABCDEF',
-          paystackMode: 'test',
-          booking: null,
+          reference: 'GCPAY-20261220-ABCD1234',
+          booking: {
+            id: 'b-std-1',
+            bookingReference: 'GC-20261220-ABCDEF',
+            roomId: 'room-standard',
+            roomName: 'Standard Room',
+            categoryName: 'Standard',
+            roomsCount: 1,
+            checkInDate: '2026-12-20',
+            checkOutDate: '2026-12-21',
+            nights: 1,
+            adults: 2,
+            children: 0,
+            guestName: 'Ngozi Okafor',
+            guestEmail: 'ngozi@example.com',
+            guestPhone: '08035554444',
+            specialRequests: null,
+            pricePerNightNgn: 40000,
+            totalAmountNgn: 40000,
+            currency: 'NGN',
+            bookingStatus: 'pending',
+            paymentStatus: 'pending',
+            paystackReference: 'GCPAY-20261220-ABCD1234',
+            paidAt: null,
+            confirmedAt: null,
+            createdAt: '2026-12-17T12:00:00Z',
+          },
         })
       }
       return jsonResponse({}, 404)
@@ -163,8 +186,9 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
 
     renderRoute('/booking?room=room-standard')
 
-    // Stage 1: PAY NOW must NOT be visible before completing details & summary
-    expect(screen.queryByRole('button', { name: /PAY NOW/i })).not.toBeInTheDocument()
+    // Stage 1: Continue to WhatsApp and PAY NOW must not appear before completing summary
+    expect(screen.queryByRole('button', { name: /Continue to WhatsApp/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Paystack/i)).not.toBeInTheDocument()
 
     await waitFor(() => {
       expect(screen.getByText(/Available: 1 of 1 unit\(s\) open/i)).toBeInTheDocument()
@@ -182,12 +206,32 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Continue to Booking Summary/i }))
 
-    // Stage 2: Review complete summary, PAY NOW button is now shown
+    // Stage 2: Bank transfer details + Continue to WhatsApp
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /PAY NOW/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Continue to WhatsApp/i })).toBeInTheDocument()
     })
-    expect(screen.getByText('Paystack Test Mode Active')).toBeInTheDocument()
+    expect(screen.getByText('Zenith Bank – Easy Wallet')).toBeInTheDocument()
+    expect(screen.getByText('1990237784')).toBeInTheDocument()
+    expect(screen.getByText('Galaxy Cottage Hotel')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to WhatsApp/i }))
+
+    await waitFor(() => {
+      expect(openSpy).toHaveBeenCalledTimes(1)
+    })
+    const waUrl = String(openSpy.mock.calls[0][0])
+    expect(waUrl.startsWith('https://wa.me/2347016050462?text=')).toBe(true)
+    const decoded = decodeURIComponent(waUrl.split('text=')[1])
+    expect(decoded).toContain('Booking Reference: GC-20261220-ABCDEF')
+    expect(decoded).toContain('Customer Name: Ngozi Okafor')
+    expect(decoded).toContain('Room Booked: Standard Room')
+    expect(decoded).toContain('Total Amount Payable: ₦40,000')
+    expect(decoded).toContain('Bank: Zenith Bank – Easy Wallet')
+    expect(decoded).toContain('Account Number: 1990237784')
+    expect(decoded).toContain('Account Name: Galaxy Cottage Hotel')
+
     expect(fetchMock).toHaveBeenCalled()
+    openSpy.mockRestore()
   })
 
   it('prevents proceeding to payment when selected dates are unavailable', async () => {
@@ -234,16 +278,13 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
     expect(screen.queryByRole('button', { name: /PAY NOW/i })).not.toBeInTheDocument()
   })
 
-  it('renders Booking Confirmation Page accurately for paid, pending, and failed outcomes', async () => {
+  it('renders Booking Confirmation Page accurately for Payment Confirmed and Pending Payment + bank transfer details', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
-      if (url.includes('reference=REF_PAID')) {
+      if (url.includes('GC-20261220-AAAAAA')) {
         return jsonResponse({
           outcome: 'paid',
-          message: 'Payment verified successfully. Your reservation is confirmed and paid.',
-          paystackMode: 'test',
-          alreadySettled: false,
-          conflictOverbooked: false,
+          message: 'Payment confirmed by Galaxy Cottage Suites and Hotel. Your reservation is confirmed!',
           booking: {
             id: 'b1',
             bookingReference: 'GC-20261220-AAAAAA',
@@ -265,7 +306,7 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
             currency: 'NGN',
             bookingStatus: 'confirmed',
             paymentStatus: 'paid',
-            paystackReference: 'REF_PAID',
+            paystackReference: 'GCPAY-PAID',
             paidAt: '2026-12-14T10:00:00Z',
             confirmedAt: '2026-12-14T10:00:00Z',
             createdAt: '2026-12-14T09:58:00Z',
@@ -274,11 +315,8 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
       }
 
       return jsonResponse({
-        outcome: 'failed',
-        message: 'Insufficient Funds',
-        paystackMode: 'test',
-        alreadySettled: false,
-        conflictOverbooked: false,
+        outcome: 'pending',
+        message: 'Your reservation is saved with status Pending Payment.',
         booking: {
           id: 'b2',
           bookingReference: 'GC-20261220-BBBBBB',
@@ -299,8 +337,8 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
           totalAmountNgn: 40000,
           currency: 'NGN',
           bookingStatus: 'pending',
-          paymentStatus: 'failed',
-          paystackReference: 'REF_FAILED',
+          paymentStatus: 'pending',
+          paystackReference: 'GCPAY-PENDING',
           paidAt: null,
           confirmedAt: null,
           createdAt: '2026-12-14T09:58:00Z',
@@ -308,20 +346,24 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
       })
     })
 
-    const first = renderRoute('/booking/confirmation?reference=REF_PAID')
+    const first = renderRoute('/booking/confirmation?bookingReference=GC-20261220-AAAAAA')
     await waitFor(() => {
       expect(screen.getByText('Your Stay Is Confirmed!')).toBeInTheDocument()
     })
     expect(screen.getByText('GC-20261220-AAAAAA')).toBeInTheDocument()
     expect(screen.getByText('₦240,000')).toBeInTheDocument()
-    expect(screen.getByText('Payment: paid')).toBeInTheDocument()
+    expect(screen.getByText('Payment: Payment Confirmed')).toBeInTheDocument()
     first.unmount()
 
-    renderRoute('/booking/confirmation?reference=REF_FAILED')
+    renderRoute('/booking/confirmation?bookingReference=GC-20261220-BBBBBB')
     await waitFor(() => {
-      expect(screen.getByText('Payment Was Not Successful')).toBeInTheDocument()
+      expect(screen.getByText('Complete Your Bank Transfer & Send Proof on WhatsApp')).toBeInTheDocument()
     })
-    expect(screen.getByText('Payment: failed')).toBeInTheDocument()
+    expect(screen.getByText('Payment: Pending Payment')).toBeInTheDocument()
+    expect(screen.getByText('Zenith Bank – Easy Wallet')).toBeInTheDocument()
+    expect(screen.getByText('1990237784')).toBeInTheDocument()
+    expect(screen.getByText('Galaxy Cottage Hotel')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Send Payment Proof on WhatsApp/i })).toBeInTheDocument()
     expect(screen.queryByText('Your Stay Is Confirmed!')).not.toBeInTheDocument()
   })
 

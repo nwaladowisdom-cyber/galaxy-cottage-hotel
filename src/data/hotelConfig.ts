@@ -29,6 +29,11 @@ export const HOTEL_CONFIG: HotelConfig = {
   checkInTime: '14:00',
   checkOutTime: '12:00',
   bookingPolicy:
-    'Reservations are confirmed immediately upon successful online payment verification via Paystack. Select your dates and room first to check live availability before payment.',
+    'Reservations are saved with Pending Payment status. Please transfer the exact booking amount to our Zenith Bank – Easy Wallet account and send your payment proof to reception on WhatsApp to confirm your stay.',
+  bankDetails: {
+    bankName: 'Zenith Bank – Easy Wallet',
+    accountNumber: '1990237784',
+    accountName: 'Galaxy Cottage Hotel',
+  },
   copyrightText: 'Galaxy Cottage Suites and Hotel. All rights reserved.',
 }

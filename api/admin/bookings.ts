@@ -6,9 +6,16 @@ import { verifyPaystackTransaction } from '../../server/paystack.js'
 
 interface AdminPatchBody {
   bookingId?: string
-  action?: 'check_in' | 'check_out' | 'cancel' | 'verify_payment' | 'update_notes'
+  action?:
+    | 'check_in'
+    | 'check_out'
+    | 'cancel'
+    | 'confirm_payment'
+    | 'verify_payment'
+    | 'update_notes'
   reason?: string
   adminNotes?: string
+  paymentNote?: string
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -128,6 +135,86 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       if (!booking) {
         return sendJson(res, 404, { error: 'Booking not found.' })
+      }
+
+      if (action === 'confirm_payment') {
+        if (booking.booking_status === 'cancelled') {
+          return sendJson(res, 400, {
+            error: 'Cancelled reservations cannot be marked as Payment Confirmed.',
+          })
+        }
+
+        const payRef = String(booking.paystack_reference || '')
+        if (!payRef) {
+          return sendJson(res, 400, {
+            error: 'No payment reference exists for this reservation.',
+          })
+        }
+
+        if (booking.payment_status === 'paid' && booking.booking_status !== 'pending') {
+          return sendJson(res, 200, {
+            ok: true,
+            message: 'Reservation payment is already confirmed.',
+            booking: mapBookingRowToSummary(booking as Record<string, unknown>),
+          })
+        }
+
+        const totalKobo = Math.round(Number(booking.total_amount_ngn || 0) * 100)
+        const note = body.paymentNote
+          ? String(body.paymentNote).trim()
+          : `Bank transfer verified by administrator (${admin.adminEmail})`
+
+        const { data: settleRows, error: settleError } = await supabase.rpc(
+          'settle_paystack_payment_atomic',
+          {
+            p_payment_reference: payRef,
+            p_paid_amount_kobo: totalKobo,
+            p_currency: 'NGN',
+            p_channel: 'bank_transfer',
+            p_gateway_response: note,
+            p_paystack_tx_id: null,
+            p_paid_at: new Date().toISOString(),
+            p_raw_payload: {
+              confirmedBy: admin.adminEmail,
+              method: 'bank_transfer',
+              note,
+              confirmedAt: new Date().toISOString(),
+            },
+          }
+        )
+
+        if (settleError) {
+          return sendJson(res, 500, { error: settleError.message })
+        }
+
+        const settle = Array.isArray(settleRows) ? settleRows[0] : settleRows
+        const { data: updatedBooking } = await supabase
+          .from('bookings')
+          .select('*')
+          .eq('id', bookingId)
+          .single()
+
+        if (settle?.conflict_overbooked) {
+          return sendJson(res, 409, {
+            error:
+              settle.error_message ||
+              'Room inventory conflict detected while confirming reservation.',
+          })
+        }
+
+        if (!settle?.ok) {
+          return sendJson(res, 400, {
+            error: settle?.error_message || 'Unable to confirm payment.',
+          })
+        }
+
+        return sendJson(res, 200, {
+          ok: true,
+          message: 'Payment Confirmed. Reservation is now Confirmed & Paid.',
+          booking: updatedBooking
+            ? mapBookingRowToSummary(updatedBooking as Record<string, unknown>)
+            : null,
+        })
       }
 
       if (action === 'verify_payment') {

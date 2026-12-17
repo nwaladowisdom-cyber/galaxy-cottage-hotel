@@ -10,10 +10,10 @@ export const HOMEPAGE_CONTENT = {
   },
   promoBanner: {
     enabled: true,
-    badge: 'Instant Online Reservations',
-    heading: 'Book Your Suite Online & Check Real-Time Availability',
+    badge: 'Online Reservations',
+    heading: 'Book Your Suite Online & Confirm via Bank Transfer on WhatsApp',
     description:
-      'Choose your preferred suite, select check-in and check-out dates, review your total stay summary, and confirm securely online with Paystack.',
+      'Choose your preferred suite, select check-in and check-out dates, review your total stay summary, and continue to WhatsApp with your booking reference.',
     ctaText: 'BOOK NOW',
     ctaLink: '/booking',
     imageUrl: '/images/hotel/bar.jpeg',

@@ -29,8 +29,9 @@ describe('Hotel Booking & Currency Formatters', () => {
     expect(url).toBe('https://wa.me/2347016050462?text=Hello')
   })
 
-  it('builds formatted WhatsApp message with estimated amount when available', () => {
+  it('builds formatted WhatsApp message with booking reference, total payable, and bank details', () => {
     const msg = buildWhatsAppReservationMessage({
+      bookingReference: 'GC-20261215-TEST01',
       customerName: 'Chidi Obi',
       customerPhone: '08031234567',
       customerEmail: 'chidi@example.com',
@@ -45,15 +46,19 @@ describe('Hotel Booking & Currency Formatters', () => {
       specialRequests: 'Early check-in',
     })
 
+    expect(msg).toContain('Booking Reference: GC-20261215-TEST01')
     expect(msg).toContain('Customer Name: Chidi Obi')
     expect(msg).toContain('Phone Number: 08031234567')
-    expect(msg).toContain('Selected Room: Royal Garden Cottage')
+    expect(msg).toContain('Room Booked: Royal Garden Cottage')
     expect(msg).toContain('Check-in Date: 2026-12-15')
     expect(msg).toContain('Check-out Date: 2026-12-17')
     expect(msg).toContain('Number of Guests: 2 Adults, 1 Child (3 Total)')
     expect(msg).toContain('Number of Nights: 2')
-    expect(msg).toContain('Estimated Booking Amount: ₦110,000')
+    expect(msg).toContain('Total Amount Payable: ₦110,000')
     expect(msg).toContain('Special Requests: Early check-in')
+    expect(msg).toContain('Bank: Zenith Bank – Easy Wallet')
+    expect(msg).toContain('Account Number: 1990237784')
+    expect(msg).toContain('Account Name: Galaxy Cottage Hotel')
 
     const url = buildWhatsAppUrl('2347016050462', msg)
     expect(url.startsWith('https://wa.me/2347016050462?text=')).toBe(true)
@@ -72,8 +77,9 @@ describe('Hotel Booking & Currency Formatters', () => {
       estimatedTotal: null,
     })
 
-    expect(msg).toContain('Estimated Booking Amount: To be confirmed by hotel')
+    expect(msg).toContain('Total Amount Payable: To be confirmed by hotel')
     expect(msg).toContain('Special Requests: None')
+    expect(msg).toContain('Account Number: 1990237784')
   })
 
   it('builds formatted WhatsApp ride enquiry message for Galaxy Rides', () => {

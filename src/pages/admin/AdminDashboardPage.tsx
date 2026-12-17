@@ -23,7 +23,6 @@ import {
   fetchAdminBookings,
   fetchAdminRooms,
   fetchAdminSession,
-  fetchHealthStatus,
   patchAdminBooking,
   patchAdminRoom,
   type AdminBookingRecord,
@@ -48,6 +47,13 @@ const PAYMENT_BADGE_MAP: Record<string, string> = {
   refunded: 'bg-purple-100 text-purple-900 border-purple-200',
 }
 
+const PAYMENT_LABEL_MAP: Record<string, string> = {
+  pending: 'Pending Payment',
+  paid: 'Payment Confirmed',
+  failed: 'Failed',
+  refunded: 'Refunded',
+}
+
 export function AdminDashboardPage() {
   const { config } = useSiteData()
   const { showToast } = useToast()
@@ -57,7 +63,6 @@ export function AdminDashboardPage() {
   const [authorized, setAuthorized] = useState(false)
   const [adminEmail, setAdminEmail] = useState<string>('')
   const [activeTab, setActiveTab] = useState<'bookings' | 'rooms'>('bookings')
-  const [paystackMode, setPaystackMode] = useState<'test' | 'live'>('test')
 
   const [loading, setLoading] = useState(true)
   const [summary, setSummary] = useState<AdminDashboardSummary>({
@@ -82,6 +87,7 @@ export function AdminDashboardPage() {
   // Selected Booking Modal State
   const [selectedBooking, setSelectedBooking] = useState<AdminBookingRecord | null>(null)
   const [cancelReason, setCancelReason] = useState('')
+  const [paymentNoteDraft, setPaymentNoteDraft] = useState('')
   const [adminNotesDraft, setAdminNotesDraft] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
 
@@ -95,7 +101,7 @@ export function AdminDashboardPage() {
     async (token: string) => {
       setLoading(true)
       try {
-        const [bookingsData, roomsData, health] = await Promise.all([
+        const [bookingsData, roomsData] = await Promise.all([
           fetchAdminBookings(token, {
             search: search.trim() || undefined,
             bookingStatus: bookingStatusFilter,
@@ -104,13 +110,11 @@ export function AdminDashboardPage() {
             date: dateFilter || undefined,
           }),
           fetchAdminRooms(token),
-          fetchHealthStatus().catch(() => null),
         ])
 
         setSummary(bookingsData.summary)
         setBookings(bookingsData.bookings)
         setRooms(roomsData.rooms)
-        if (health) setPaystackMode(health.paystackMode)
 
         const draftMap: Record<
           string,
@@ -208,7 +212,13 @@ export function AdminDashboardPage() {
   }
 
   const runBookingAction = async (
-    action: 'check_in' | 'check_out' | 'cancel' | 'verify_payment' | 'update_notes'
+    action:
+      | 'check_in'
+      | 'check_out'
+      | 'cancel'
+      | 'confirm_payment'
+      | 'verify_payment'
+      | 'update_notes'
   ) => {
     if (!accessToken || !selectedBooking) return
     setActionBusy(true)
@@ -217,10 +227,15 @@ export function AdminDashboardPage() {
         bookingId: selectedBooking.id,
         action,
         reason: action === 'cancel' ? cancelReason : undefined,
+        paymentNote:
+          action === 'confirm_payment' && paymentNoteDraft.trim()
+            ? paymentNoteDraft.trim()
+            : undefined,
         adminNotes: action === 'update_notes' ? adminNotesDraft : undefined,
       })
       showToast(res.message || 'Booking updated successfully.', 'success')
       setCancelReason('')
+      setPaymentNoteDraft('')
       await loadDashboardData(accessToken)
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Booking update failed.', 'error')
@@ -288,15 +303,6 @@ export function AdminDashboardPage() {
             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/90">
               <ShieldCheck className="w-3.5 h-3.5 text-[#E6C767]" />
               {adminEmail}
-            </span>
-            <span
-              className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
-                paystackMode === 'live'
-                  ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-                  : 'bg-amber-400/20 text-[#E6C767] border border-[#E6C767]/40'
-              }`}
-            >
-              Paystack: {paystackMode}
             </span>
             <Link
               to="/"
@@ -483,8 +489,8 @@ export function AdminDashboardPage() {
                   className="flex-1 rounded-xl border border-stone-300 bg-[#FAF9F6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3B24]"
                 >
                   <option value="all">All Payments</option>
-                  <option value="paid">Paid</option>
-                  <option value="pending">Pending</option>
+                  <option value="pending">Pending Payment</option>
+                  <option value="paid">Payment Confirmed</option>
                   <option value="failed">Failed</option>
                   <option value="refunded">Refunded</option>
                 </select>
@@ -525,7 +531,7 @@ export function AdminDashboardPage() {
                     No Bookings Found
                   </p>
                   <p className="text-sm text-stone-500">
-                    Reservations created through Paystack checkout will appear here automatically.
+                    Guest reservations and bank transfer verifications will appear here automatically.
                   </p>
                 </div>
               ) : (
@@ -578,7 +584,7 @@ export function AdminDashboardPage() {
                                 PAYMENT_BADGE_MAP[b.paymentStatus] || ''
                               }`}
                             >
-                              {b.paymentStatus}
+                              {PAYMENT_LABEL_MAP[b.paymentStatus] || b.paymentStatus}
                             </span>
                           </td>
                           <td className="px-4 py-3.5">
@@ -597,6 +603,7 @@ export function AdminDashboardPage() {
                                 setSelectedBooking(b)
                                 setAdminNotesDraft(b.adminNotes || '')
                                 setCancelReason('')
+                                setPaymentNoteDraft('')
                               }}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B3B24]/25 hover:border-[#0B3B24] px-3 py-1.5 text-xs font-semibold text-[#0B3B24] cursor-pointer"
                             >
@@ -620,7 +627,7 @@ export function AdminDashboardPage() {
                 Room Inventory &amp; Authoritative Nightly Rates
               </h2>
               <p className="text-xs sm:text-sm text-stone-600">
-                Adjust physical unit counts (`total_units`) per suite type to control live overlap availability, or update nightly rates validated by the Paystack server checkout.
+                Adjust physical unit counts (`total_units`) per suite type to control live overlap availability, or update nightly rates used for online booking summaries.
               </p>
             </div>
 
@@ -818,7 +825,7 @@ export function AdminDashboardPage() {
                       PAYMENT_BADGE_MAP[selectedBooking.paymentStatus] || ''
                     }`}
                   >
-                    Payment: {selectedBooking.paymentStatus}
+                    Payment: {PAYMENT_LABEL_MAP[selectedBooking.paymentStatus] || selectedBooking.paymentStatus}
                   </span>
                 </div>
                 <span className="text-xs text-stone-500">
@@ -852,17 +859,46 @@ export function AdminDashboardPage() {
                   </button>
                 )}
 
-                {selectedBooking.paymentStatus === 'pending' && selectedBooking.paystackReference && (
-                  <button
-                    type="button"
-                    disabled={actionBusy}
-                    onClick={() => void runBookingAction('verify_payment')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#C9A227] hover:bg-[#b5901f] text-[#072818] font-bold px-4 py-2 text-xs cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Re-verify on Paystack
-                  </button>
-                )}
+                {selectedBooking.paymentStatus === 'pending' &&
+                  selectedBooking.bookingStatus !== 'cancelled' && (
+                    <div className="w-full rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-2.5">
+                      <p className="text-xs font-semibold text-amber-900">
+                        Confirm Bank Transfer Payment (Zenith Bank &ndash; Easy Wallet)
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={paymentNoteDraft}
+                          onChange={(e) => setPaymentNoteDraft(e.target.value)}
+                          placeholder="Optional transfer receipt / bank reference note..."
+                          className="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void runBookingAction('confirm_payment')}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B3B24] hover:bg-[#145A38] text-white font-bold px-4 py-2 text-xs cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#E6C767]" />
+                          Mark Payment Confirmed
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                {selectedBooking.paymentStatus === 'pending' &&
+                  selectedBooking.payments[0]?.provider === 'paystack' &&
+                  selectedBooking.paystackReference && (
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() => void runBookingAction('verify_payment')}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#C9A227] hover:bg-[#b5901f] text-[#072818] font-bold px-4 py-2 text-xs cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Re-verify Legacy Paystack
+                    </button>
+                  )}
               </div>
 
               {selectedBooking.bookingStatus !== 'checked_out' &&
