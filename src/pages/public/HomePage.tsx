@@ -120,8 +120,8 @@ export function HomePage() {
                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#E6C767] font-semibold">
                   {config.tagline}
                 </p>
-                <p className="font-display text-xl font-semibold text-white">
-                  Ubuluisiuzor by Orlu Road, Ihiala
+                <p className="font-display text-xl font-semibold text-white leading-snug">
+                  Ubuluisiuzor by Orlu Road, Ihiala, Anambra State, Nigeria
                 </p>
               </div>
             </div>
