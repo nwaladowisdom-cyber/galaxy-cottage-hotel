@@ -427,13 +427,13 @@ export function HomePage() {
 
           {/* Apartment Sitting Room Showcase */}
           <div className="rounded-3xl bg-[#FAF9F6] border border-stone-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center shadow-sm">
-            <div className="lg:col-span-6 aspect-[16/10] bg-stone-200">
+            <div className="lg:col-span-6 aspect-[4/3] bg-stone-200">
               <img
                 src={APARTMENT_SHOWCASE.imageUrl}
                 alt={APARTMENT_SHOWCASE.title}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-center"
               />
             </div>
             <div className="lg:col-span-6 p-7 sm:p-10 space-y-4">
@@ -494,7 +494,7 @@ export function HomePage() {
           {homepageFacilities.map((facility) => (
             <Link
               key={facility.id}
-              to="/facilities"
+              to={facility.slug === 'galaxy-rides' ? '/car-rental' : '/facilities'}
               className="group rounded-2xl bg-white border border-stone-200 overflow-hidden shadow-sm hover:shadow-lg transition-all"
             >
               <div className="relative h-48 bg-[#0B3B24] overflow-hidden">

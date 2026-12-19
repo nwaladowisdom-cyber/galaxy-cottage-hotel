@@ -282,13 +282,13 @@ export function RoomsPage() {
 
         {/* Apartment Sitting Room Showcase */}
         <div className="rounded-3xl bg-white border border-stone-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center shadow-sm">
-          <div className="lg:col-span-6 aspect-[16/10] bg-stone-200">
+          <div className="lg:col-span-6 aspect-[4/3] bg-stone-200">
             <img
               src={APARTMENT_SHOWCASE.imageUrl}
               alt={APARTMENT_SHOWCASE.title}
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-center"
             />
           </div>
           <div className="lg:col-span-6 p-7 sm:p-10 space-y-4">

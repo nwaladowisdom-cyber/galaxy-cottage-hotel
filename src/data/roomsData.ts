@@ -34,7 +34,7 @@ export const ROOM_CATEGORIES: RoomCategory[] = [
 ]
 
 export const APARTMENT_SHOWCASE = {
-  title: 'Apartment Sitting Room & Lounge',
+  title: 'Apartment Sitting Room',
   subtitle: 'Spacious Private Living Area for Extended Stays & Families',
   description:
     'Designed for guests who value extra living space, our apartment sitting room features plush tufted velvet sofas, checkered marble flooring, warm ambient lighting, and an in-room refrigerator — ideal for hosting guests, family relaxation, or executive work.',
@@ -125,7 +125,7 @@ export const ROOMS: Room[] = [
       },
       {
         url: '/images/hotel/apartment-sitting-room.jpeg',
-        caption: 'Apartment Sitting Room & Lounge',
+        caption: 'Apartment Sitting Room',
       },
     ],
     amenities: [
@@ -147,7 +147,7 @@ export const ROOMS: Room[] = [
     slug: 'executive-room',
     shortDescription: 'Premier luxury room with golden tray ceiling, mini fridge, leather armchair, and king bed.',
     description:
-      'Our flagship Executive Room delivers refined comfort with an expansive upholstered headboard, golden recessed tray-ceiling illumination, crisp white bedding with emerald accents, personal armchair and coffee table, mini refrigerator, smart TV, and 24/7 room service.',
+      'Our flagship Executive Room delivers refined comfort with a slatted warm-wood headboard surrounded by sleek black gloss cabinetry, glowing double-ring ceiling illumination, crisp white bedding with navy accents, twin leather armchairs, mini refrigerator, smart TV, and 24/7 room service.',
     pricePerNight: 65000,
     maxAdults: 2,
     maxChildren: 2,

@@ -18,7 +18,7 @@ import { RoomDetailPage } from '../pages/public/RoomDetailPage'
 import { RoomsPage } from '../pages/public/RoomsPage'
 import { GALAXY_RIDES_CONTENT } from '../data/carRentalData'
 import { FACILITIES } from '../data/facilitiesData'
-import { ROOMS } from '../data/roomsData'
+import { APARTMENT_SHOWCASE, ROOMS } from '../data/roomsData'
 
 function renderRoute(initialEntry: string) {
   return render(
@@ -98,9 +98,12 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
     expect(screen.getByText('₦120,000')).toBeInTheDocument()
 
     renderRoute('/facilities')
-    expect(screen.getByRole('heading', { name: 'Bush Bar & Breakfast' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hall' })).toBeInTheDocument()
+    expect(screen.getByText('For your groups hangouts and parties')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '24/7 Power Supply' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Secure Car Park & Courtyard' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Bush Bar & Breakfast' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Games & Nightclub' })).not.toBeInTheDocument()
 
     renderRoute('/gallery')
     expect(screen.getByText('Discover Galaxy Cottage in Pictures')).toBeInTheDocument()
@@ -442,16 +445,43 @@ describe('Galaxy Cottage Suites & Hotel Website + Reservation System', () => {
     ]
     expect(allRideUrls.every((url) => url.startsWith('/images/rides/'))).toBe(true)
 
-    expect(FACILITIES.find((f) => f.id === 'fac-8')?.imageUrl).toBe('/images/hotel/boxing-ring.jpeg')
+    expect(FACILITIES.find((f) => f.id === 'fac-1')?.imageUrl).toBe(
+      '/images/hotel/standard-room-40k.jpeg'
+    )
+    expect(FACILITIES.find((f) => f.id === 'fac-2')?.name).toBe('Hall')
+    expect(FACILITIES.find((f) => f.id === 'fac-2')?.description).toBe(
+      'For your groups hangouts and parties'
+    )
+    expect(FACILITIES.find((f) => f.id === 'fac-2')?.imageUrl).toBe('/images/hotel/hall.jpeg')
+    expect(FACILITIES.find((f) => f.id === 'fac-5')?.imageUrl).toBe('/images/hotel/swimming-pool.jpeg')
+    expect(FACILITIES.find((f) => f.id === 'fac-8')?.name).toBe('Gym & Fitness')
+    expect(FACILITIES.find((f) => f.id === 'fac-8')?.imageUrl).toBe('/images/hotel/gym.jpeg')
+    expect(FACILITIES.find((f) => f.id === 'fac-15')?.name).toBe('Boxing Ring')
+    expect(FACILITIES.find((f) => f.id === 'fac-15')?.imageUrl).toBe('/images/hotel/boxing-ring.jpeg')
+    expect(FACILITIES.find((f) => f.id === 'fac-9')?.name).toBe('Galaxy Rides')
+    expect(FACILITIES.find((f) => f.id === 'fac-9')?.imageUrl).toBe(
+      '/images/rides/galaxy-rides-hotel-exterior.jpeg'
+    )
     expect(FACILITIES.find((f) => f.id === 'fac-12')?.imageUrl).toBe(
       '/images/hotel/power-lighting-detail.jpeg'
     )
     expect(FACILITIES.find((f) => f.id === 'fac-13')?.imageUrl).toBeUndefined()
-    expect(FACILITIES.find((f) => f.id === 'fac-14')?.imageUrl).toBeUndefined()
+    expect(FACILITIES.find((f) => f.id === 'fac-14')?.imageUrl).toBe(
+      '/images/hotel/complimentary.jpeg'
+    )
+
+    const executive = ROOMS.find((room) => room.id === 'room-executive')
+    expect(executive?.pricePerNight).toBe(65000)
+    expect(executive?.images[0]?.url).toBe('/images/hotel/executive-65k.jpeg')
+    expect(APARTMENT_SHOWCASE.title).toBe('Apartment Sitting Room')
+    expect(APARTMENT_SHOWCASE.imageUrl).toBe('/images/hotel/apartment-sitting-room.jpeg')
 
     renderRoute('/facilities')
+    expect(screen.getByRole('heading', { name: 'Gym & Fitness' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Boxing Ring' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Galaxy Rides' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '24/7 Power Supply' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Complimentary' })).toBeInTheDocument()
     expect(screen.getAllByText('24/7 Security').length).toBeGreaterThanOrEqual(2)
-    expect(screen.getAllByText('Complimentary').length).toBeGreaterThanOrEqual(2)
   })
 })

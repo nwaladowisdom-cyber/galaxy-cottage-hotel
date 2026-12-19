@@ -61,7 +61,7 @@ export const HOMEPAGE_CONTENT = {
       },
       {
         title: 'Entertainment & Relaxation',
-        description: 'Sparkling swimming pool, poolside bar, games lounge, and vibrant nightlife experiences.',
+        description: 'Indoor swimming pool, poolside bar, modern gym, boxing ring, and Galaxy Rides concierge.',
         icon: 'Sparkles',
       },
       {

@@ -15,7 +15,7 @@ export function FacilitiesPage() {
             Every Amenity for Comfort, Dining &amp; Leisure
           </h1>
           <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base">
-            From our tranquil swimming pool, restaurant, and bush bar to 24/7 uninterrupted power, complimentary internet, event hall, gym, and security.
+            From our hall, indoor swimming pool, restaurant, and bar to our gym, boxing ring, Galaxy Rides, complimentary service, 24/7 power, internet, and security.
           </p>
         </div>
       </section>
@@ -29,7 +29,7 @@ export function FacilitiesPage() {
               className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-center rounded-3xl bg-white border border-stone-200 p-6 sm:p-8 shadow-sm"
             >
               <div className={reversed ? 'lg:order-2' : ''}>
-                <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-[#072818]">
+                <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-[#072818]">
                   {facility.imageUrl ? (
                     <img
                       src={facility.imageUrl}
@@ -66,7 +66,9 @@ export function FacilitiesPage() {
                 <h2 className="font-display text-3xl font-semibold text-[#0B3B24]">
                   {facility.name}
                 </h2>
-                <p className="text-sm font-medium text-[#C9A227]">{facility.shortDescription}</p>
+                {facility.shortDescription !== facility.description && (
+                  <p className="text-sm font-medium text-[#C9A227]">{facility.shortDescription}</p>
+                )}
                 <p className="text-stone-600 leading-relaxed text-sm sm:text-base">
                   {facility.description}
                 </p>
